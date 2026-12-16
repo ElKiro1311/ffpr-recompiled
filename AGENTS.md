@@ -1,0 +1,79 @@
+# FFPR Recomp: notes for whoever changes the code
+
+Read `README.md` first. The games: six Unity 2019.4.26f1 builds for Windows x86-64 (IL2CPP, metadata 24), with the same engine.
+Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x180000000), `GameAssembly.dll` (0x182000000),
+`DiskUtilsWinAPI.dll` (0x185000000) and `sead.dll` (0x186000000).
+
+## Rules
+
+- Never commit files of the games, translated code, saves, keys or captures. `ref/`, `gen/`, `build/`, `work/`, `third_party/`,
+  `out/`, `*.apk`, `*.so` and `*.keystore` are ignored by git. `python scripts/audit-clean-tree.py` has to pass. The
+  lists in `assets/functions/` hold addresses and nothing else.
+- Never write in the folder of a game, nor in the saves of the PC.
+- Texts of the app go in `res/values/strings.xml` (English) and `res/values-es/strings.xml` (Spanish).
+- A change in the translated code needs a higher `CACHE_VERSION` (`jit/src/cache.rs`), or the devices keep the old code.
+
+## Where things are
+
+| Folder | What |
+|---|---|
+| `jit/src/decoder.rs` | Finds the instructions of one function: branches, jump tables, calls that never return |
+| `jit/src/lower.rs`, `lower_ext.rs` | Each instruction in Cranelift's language. Flags are only computed when something reads them |
+| `jit/src/memory.rs`, `arena.rs`, `cache.rs` | Memory helpers, where the code lives, the file that keeps it |
+| `jit/src/difftest.rs`, `offline.rs` | Tests: comparison with the real processor, and whole modules at once |
+| `runtime/src/core.c` | Calls between the guest and the host, exceptions, crash reports |
+| `runtime/src/k32_*.c`, `win_*.c`, `user32.c` | Windows: files, threads, waits, memory, windows, messages |
+| `runtime/src/wasapi.c`, `xinput.c`, `ime.c`, `steam.c` | Sound, gamepads, text box, Steam that says it is not there |
+| `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
+| `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |
+| `gfx/hp_d3d11.cpp`, `gfx/dxvk/` | Direct3D entry points, and the changes to DXVK |
+| `android/native/android_main.c` | The native side of the app |
+| `android/app/src/main/java/org/ffpr/android/` | `Launcher` is the list, `PlayActivity` what the shortcuts open, `GameActivity` runs the game. A process runs one game and ends with it |
+| `host/` | The same runtime as a Linux x86-64 program |
+
+Guest memory is the memory of the process: a guest pointer is a host pointer. Windows functions are tables of
+`{dll, name, function}` (`w64_export_t`) that `w64_register` adds. A translated function is `int32_t f(SeCpu *)`.
+
+## Memory order
+
+x86-64 keeps loads and stores in order between threads, and ARM64 does not. The runtime of Unity depends on it.
+
+- Shared loads and stores of general registers become LDAPUR and STLUR (LDAR and STLR without RCPC). `lower.rs` marks them and
+  changes the instruction after Cranelift is done (`ordered_form`). Stack accesses and XMM registers stay plain.
+- `XCHG` with memory is a SWPAL (`exchange_form`). A LDAXR/STLXR loop is not a full barrier, and with it the garbage collector and
+  the job system lose work now and then: an endless "Loading" after dozens of map changes.
+- Cranelift may merge two equal loads, or drop a store that is overwritten. When a function loses a marked access, it is compiled
+  again with volatile accesses (`Pass::exact`), which Cranelift never touches. It costs speed, so only those functions get it.
+- Source locations are the marks: 1 for ordered accesses, 3 for exchanges. Never 2: Cranelift keeps the distance from the first mark,
+  and -1 means "none".
+- An access that crosses 16 bytes raises SIGBUS with these instructions; `w64_jit_misaligned` does it by hand.
+
+`W64_JIT_ORDER=0` turns the order off (to see whether a fault comes from it), and `2` uses LDAR/STLR.
+
+## Testing
+
+```sh
+cd jit && cargo test --release                                     # x86-64 Linux; compares with the processor it runs on
+JIT_PE=<GameAssembly.dll> JIT_BASE=182000000 JIT_ISA=arm cargo test --release offline::all -- --nocapture     # a whole module
+JIT_VA=<address> … offline::clif                                   # one function, before and after the optimizer
+tools/build_host_lazy.sh                                           # the Linux program: build/host-lazy/ffprhost
+```
+
+The program and the app read settings from the environment. On Android they come from the property `debug.ffpr.env` (`A=1;B=2`) or from
+`files/user/<game>/debug.env`. The useful ones:
+
+| Setting | What it does |
+|---|---|
+| `W64_TRACE=1\|2\|3`, `W64_FILES=1`, `W64_EH_TRACE=1` | Windows calls, files, exceptions |
+| `W64_WATCH=<s>` | Every so many seconds, says what each thread is doing if the game has stopped |
+| `W64_PROF=1` | Samples all the threads to `prof.txt`; `tools/prof.py` reads it |
+| `W64_INPUT`, `W64_CTL=<file>` | Orders for the keyboard, mouse and gamepad: at the start, or added to a file while it runs |
+| `W64_RENDER_SIZE`, `W64_LANG`, `W64_CPUS` | Resolution, language, processors that the game sees |
+| `W64_AHEAD=0` | Does not translate ahead |
+| `W64_JIT_ORDER`, `NINAH_JIT_VERBOSE` | Memory order, messages of the translator |
+
+Orders: `click:x:y`, `key:vk`, `pad:buttons[:frames]`, `hold:buttons:ms`, `stick:x:y[:ms]`, `text:abc`, `wait:ms`, separated by `;`. The
+test build also takes `map:<map>:<point>`, `fight:<party>`, `event:<scene>`, `win:`, `state:<n>` and `peek:<address>`.
+
+Not faults, although the log shows them, because the PC does the same: `FileNotFoundException (pal_anim)`, `FormatException` when the list
+of saves opens, `callback is not registered` on quitting.

@@ -1,0 +1,32 @@
+# Changelog
+
+## 0.2.0-alpha (2026-12-16)
+
+- The app is now called **FFPR Recomp**.
+- **Create shortcut**, next to each game: it goes to the home screen as *FF1PR Recomp* to *FF6PR Recomp*, with the picture that
+  the player's own copy carries. The list shows the same pictures.
+- Opening a game from a shortcut or a front end with another one open asks before closing it. It used to go back to the one
+  that was open.
+- The messages inside the app no longer name the folders of the computer that built it.
+
+## 0.1.0-alpha (2026-12-16)
+
+First version. It starts from [No, I'm not a Human for Android](https://github.com/zwaetschge/no-im-not-a-human-android)
+0.2.0 (commit c1e03d3), and adds what the six Pixel Remasters need (Unity 2019.4):
+
+- The app holds several games, finds out which one is in a folder, and keeps the saves, settings and code of each one apart.
+- Saves from and to a PC.
+- Gamepads with their name, so that the games draw the right buttons; on-screen pad with everything the games use; a text box
+  when a game asks for a name.
+- Sound without gaps, frames at the pace of the screen, only resolutions with the shape of the screen.
+- The functions that each game is known to use are translated while it starts.
+- Translator: x87, MMX and the missing SSE2 instructions; direct calls; jump tables; memory order of x86-64; checked against a
+  real processor.
+- Fixed: the endless "Loading" after many map changes. Exchanges without a full barrier, loads without order and
+  accesses that the optimizer merged let the runtime of Unity lose a job now and then.
+- Shorter changes of map: what a map leaves in memory is cleaned when it takes some room, or every eight maps, and not at
+  each door (half a second of black screen; `W64_UNLOAD_DOORS=0` puts it back).
+- Less work per frame: the pointer stays outside the window until the screen is touched.
+- Fonts for the characters that the games take from Windows: the arrows and musical notes of VI, and the names of the Asian
+  languages in the options.
+- Quitting from the menu of the game closes the app cleanly.

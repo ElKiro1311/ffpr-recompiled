@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle">Versión nativa para Android de tus copias de PC · %1$s</string>
+    <string name="btn_add_game">Añadir un juego (elegir su carpeta de PC)</string>
+    <string name="btn_shortcut">Crear acceso directo</string>
+    <string name="err_shortcut">La pantalla de inicio de este aparato no admite accesos directos.</string>
+    <string name="ask_switch">%1$s sigue abierto. ¿Cerrarlo y abrir %2$s? Lo que no hayas guardado se perderá.</string>
+    <string name="btn_switch">Cerrarlo y abrir el otro</string>
+    <string name="btn_switch_back">Volver al juego abierto</string>
+    <string name="btn_saves_in">Traer partidas de PC</string>
+    <string name="btn_saves_out">Copiar partidas a una carpeta</string>
+    <string name="msg_saves_in">Partidas traídas: %1$s. El volumen, la pantalla y los botones siguen como los tenías aquí.</string>
+    <string name="msg_saves_kept">Las que había aquí quedan en una carpeta «saves before …».</string>
+    <string name="msg_saves_out">Partidas copiadas: %1$s. En el PC van en Documentos\\My Games, con el juego cerrado.</string>
+    <string name="err_no_saves">No hay partidas en esta carpeta. En el PC están en Documentos\\My Games\\FINAL FANTASY … PR: copia aquí esa carpeta y elígela.</string>
+    <string name="err_no_saves_here">Todavía no hay partidas.</string>
+    <string name="opt_low_res">Menos resolución (máximo %1$d píxeles de ancho)</string>
+    <string name="opt_touch_pad">Mostrar siempre el mando en pantalla (si no, solo cuando no hay ningún mando conectado)</string>
+    <string name="help">Cada juego necesita la carpeta de tu propia instalación de PC (la que tiene el .exe y la carpeta _Data). Elígela arriba o cópiala por USB en\n%1$s\n\nPartidas y ajustes: %2$s</string>
+    <string name="status_no_games">Todavía no hay juegos. Añade uno para empezar.</string>
+    <string name="status_copying">Copiando %1$s … %2$.2f / %3$.2f GB (%4$.0f MB/s)</string>
+    <string name="err_no_game">Esta carpeta no tiene un juego compatible (falta el .exe con su carpeta _Data).</string>
+    <string name="err_not_installed">%1$s no está instalado.</string>
+    <string name="err_no_space">No hay espacio suficiente: hacen falta %1$.1f GB y quedan %2$.1f GB.</string>
+    <string name="msg_import_done">%1$s añadido (%2$.2f GB).</string>
+    <string name="err_import_failed">La copia ha fallado: %1$s</string>
+    <string name="err_failed">Ha fallado: %1$s</string>
+    <string name="vk_section_title">Controlador de Vulkan</string>
+    <string name="vk_mode_auto">Automático</string>
+    <string name="vk_mode_turnip">Turnip incluido</string>
+    <string name="vk_mode_system">Del sistema</string>
+    <string name="vk_mode_custom">Propio (%1$s)</string>
+    <string name="vk_btn_import">Importar controlador</string>
+    <string name="vk_btn_remove">Quitar controlador</string>
+    <string name="vk_status_imported">Controlador importado: %1$s</string>
+    <string name="vk_err_invalid_driver">Controlador no válido: elige un .zip de Adrenotools (meta.json + .so) o un .so.</string>
+    <string name="btn_export_log">Exportar registro</string>
+    <string name="msg_log_exported">Registro exportado.</string>
+    <string name="text_hint">Escribe el nombre</string>
+    <string name="btn_about">Acerca de y licencias</string>
+    <string name="about">Proyecto de aficionados, no oficial, sin relación con Square Enix. La app no lleva archivos ni código de los juegos: cada persona usa su propia copia de PC.\n\nFINAL FANTASY es una marca de Square Enix. Unity es una marca de Unity Technologies.\n\nEsta app es posible gracias a software libre. Estos son sus avisos, en el inglés original:</string>
+</resources>

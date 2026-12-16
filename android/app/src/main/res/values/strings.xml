@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FFPR Recomp</string>
+    <string name="subtitle">Native Android runtime for your own PC copies · %1$s</string>
+    <string name="btn_add_game">Add a game (choose its PC folder)</string>
+    <string name="btn_shortcut">Create shortcut</string>
+    <string name="err_shortcut">The home screen of this device does not accept shortcuts.</string>
+    <string name="ask_switch">%1$s is still open. Close it and open %2$s? Anything you have not saved will be lost.</string>
+    <string name="btn_switch">Close it and open the other</string>
+    <string name="btn_switch_back">Go back to the open game</string>
+    <string name="btn_saves_in">Bring saves from PC</string>
+    <string name="btn_saves_out">Copy saves to a folder</string>
+    <string name="msg_saves_in">Saves brought: %1$s. Volume, screen and buttons stay as they were here.</string>
+    <string name="msg_saves_kept">The ones that were here are kept in a \"saves before …\" folder.</string>
+    <string name="msg_saves_out">Saves copied: %1$s. On the PC they go into Documents\\My Games, with the game closed.</string>
+    <string name="err_no_saves">No saves found in this folder. On the PC they are in Documents\\My Games\\FINAL FANTASY … PR: copy that folder here and choose it.</string>
+    <string name="err_no_saves_here">There are no saves yet.</string>
+    <string name="opt_low_res">Lower resolution (max. %1$d px wide)</string>
+    <string name="opt_touch_pad">Always show the on-screen controls (without this, only while no gamepad is connected)</string>
+    <string name="help">Each game needs the folder of your own PC installation (the one with the .exe and the _Data folder). Choose it above, or copy it over USB into\n%1$s\n\nSaves and settings: %2$s</string>
+    <string name="status_no_games">No games yet. Add one to start.</string>
+    <string name="status_copying">Copying %1$s … %2$.2f / %3$.2f GB (%4$.0f MB/s)</string>
+    <string name="err_no_game">This folder has no supported game (no .exe with its _Data folder).</string>
+    <string name="err_not_installed">%1$s is not installed.</string>
+    <string name="err_no_space">Not enough free storage: %1$.1f GB needed, %2$.1f GB free.</string>
+    <string name="msg_import_done">%1$s added (%2$.2f GB).</string>
+    <string name="err_import_failed">The copy failed: %1$s</string>
+    <string name="err_failed">Failed: %1$s</string>
+    <string name="vk_section_title">Vulkan driver</string>
+    <string name="vk_mode_auto">Auto</string>
+    <string name="vk_mode_turnip">Bundled Turnip</string>
+    <string name="vk_mode_system">System</string>
+    <string name="vk_mode_custom">Custom (%1$s)</string>
+    <string name="vk_btn_import">Import driver</string>
+    <string name="vk_btn_remove">Remove driver</string>
+    <string name="vk_status_imported">Vulkan driver imported: %1$s</string>
+    <string name="vk_err_invalid_driver">Invalid Vulkan driver: choose an Adrenotools .zip (meta.json + .so) or a .so driver library.</string>
+    <string name="btn_export_log">Export log</string>
+    <string name="msg_log_exported">Log exported.</string>
+    <string name="text_hint">Type the name</string>
+    <string name="btn_about">About and licences</string>
+    <string name="about">An unofficial fan project, not affiliated with or endorsed by Square Enix. The app contains no files and no code from the games: everyone uses their own PC copy.\n\nFINAL FANTASY is a trademark of Square Enix. Unity is a trademark of Unity Technologies.\n\nThis app is possible thanks to open-source software. These are its notices:</string>
+</resources>

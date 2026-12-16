@@ -1,0 +1,73 @@
+<p align="center"><img src="docs/icon.png" width="112" alt=""></p>
+
+# FFPR Recomp
+
+[English](README.md) · **Español**
+
+Versión no oficial para **Android** de los seis **Final Fantasy Pixel Remaster** (los de PC, de Steam). La app recompila el código
+de cada juego a ARM64 en el propio aparato y hace para el juego lo que haría Windows: ventanas, archivos, hilos, sonido, mandos y
+Direct3D 11 sobre Vulkan. Dentro no hay Windows, ni Wine, ni Box64.
+
+> **Aviso legal.** Proyecto de aficionados sin ánimo de lucro, **sin relación con Square Enix ni respaldado por ella**. *FINAL
+> FANTASY* es una marca de Square Enix y los juegos son © Square Enix. Ni este repositorio ni sus versiones contienen archivos,
+> código, gráficos, música ni textos de los juegos. Para jugar hace falta **tu propia copia** de PC de cada uno. No compartas tu
+> instalación: los archivos de los juegos son de los juegos.
+
+## Estado
+
+Alfa. Los seis juegos funcionan: mapas, menús, combates, tiendas, partidas, sonido, escenas de la historia y finales. Un programa de
+pruebas los ha recorrido sitio por sitio, 3131 sitios y 1107 combates; nadie ha jugado todavía uno entero de principio a fin.
+
+Se ha probado en un solo aparato, una AYN Thor (Snapdragon 8 Gen 2, Android 13). Allí los seis van a 60 imágenes por segundo en 1080p
+y tardan unos 20 segundos en llegar al título (el V, 30, por su propia animación de entrada).
+
+Lo que cambia en cada versión está en [`CHANGELOG.md`](CHANGELOG.md), en inglés. Las notas de cada versión llevan también el español.
+
+## Jugar
+
+Hace falta Android 10 o posterior, un procesador ARM de 64 bits y Vulkan 1.1.
+
+1. Instala `FFPR-Recomp-<versión>.apk`, de la
+   [última versión](https://github.com/ElKiro1311/ffpr-recompiled/releases/latest).
+2. Copia la carpeta de tu instalación de PC al aparato, a una tarjeta o a un USB: la que tiene `FINAL FANTASY….exe` junto a su
+   carpeta `_Data`. Cada juego ocupa entre 0,4 y 1 GB.
+3. Abre la app, toca **Añadir un juego** y elige esa carpeta. Si lo prefieres, cópiala por USB directamente en
+   `Android/data/org.ffpr.android/files/games/<cualquier nombre>/`.
+4. Toca el juego. La primera vez tarda más: la app recompila el código y guarda el resultado, unos 90 MB por juego.
+
+Una sola app lleva los seis juegos. Si solo tienes uno, añade solo ese.
+
+**Accesos directos.** **Crear acceso directo**, junto a cada juego, lo pone en la pantalla de inicio: de *FF1PR Recomp* a
+*FF6PR Recomp*, cada uno con el dibujo que trae tu propia copia. Un lanzador de juegos también puede abrir uno directamente:
+
+```sh
+am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
+```
+
+**Partidas.** **Traer partidas de PC** toma la carpeta `Documentos\My Games\FINAL FANTASY … PR` de tu PC y guarda en otra carpeta,
+al lado, las que hubiera en el aparato. **Copiar partidas a una carpeta** es el camino de vuelta. Hazlo antes de desinstalar la app:
+Android borra con ella sus juegos y sus partidas.
+
+**Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
+menús se pueden tocar: el primer toque elige y el segundo acepta.
+
+**Ajustes.** Si el aparato se calienta, **Menos resolución** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
+uno que importes: un `.zip` de Adrenotools o un `.so`.
+
+Los juegos siguen el idioma del aparato, entre los doce que tienen. La app está en inglés y en español.
+
+## Problemas conocidos
+
+- Probado en un solo aparato. Se agradecen avisos de otros, sobre todo de los que no llevan gráficos Adreno.
+- Sin logros ni partidas en la nube de Steam: los juegos funcionan como en un PC sin Steam.
+- La lista de partidas puede mostrar la fecha de hoy en una partida guardada en un PC con otra configuración regional. Los juegos leen
+  esa fecha en el formato de la región actual. La partida está bien.
+
+## Más
+
+Cómo compilarla, cómo funciona por dentro y los créditos están en el [README en inglés](README.md#building). El código de este proyecto
+tiene licencia MIT ([`LICENSE`](LICENSE)); no cubre nada de Square Enix. Sale de
+**[No, I'm not a Human for Android](https://github.com/zwaetschge/no-im-not-a-human-android)**, de zwaetschge.
+
+Para avisar de un problema, abre un [aviso aquí](https://github.com/ElKiro1311/ffpr-recompiled/issues), en español o en inglés: di qué
+aparato y qué juego, y adjunta lo que guarda **Exportar registro**.

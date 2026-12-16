@@ -1,0 +1,305 @@
+package org.ffpr.android;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.Icon;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.DocumentsContract;
+import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+/**
+ * Start screen: the installed games, adding one from a folder, and the settings.
+ * For front ends: am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
+ */
+public class Launcher extends Activity {
+    private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_LAST = "last";
+    /** A game by its name or its folder, to open it without showing this list. */
+    static final String EXTRA_PLAY = "play";
+    private static final int FG = Color.rgb(230, 232, 238), DIM = Color.rgb(150, 160, 180), ACCENT = Color.rgb(120, 190, 255), BG = Color.rgb(12, 16, 28);
+
+    private LinearLayout gamesCol;
+    private String shown;
+    private TextView status;
+    private ProgressBar bar;
+    private Button importBtn;
+    private Spinner vkSpinner;
+    private List<VulkanDriverManager.Option> vkOptions;
+    private GameImporter importer;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    private int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
+    private SharedPreferences prefs() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
+
+    private TextView text(String s, int sp, int color, int top) {
+        TextView t = new TextView(this);
+        t.setText(s); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); t.setTextColor(color); t.setPadding(dp(4), dp(top), 0, dp(4));
+        return t;
+    }
+    private Button button(int res, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(res); b.setAllCaps(false); b.setOnClickListener(l);
+        return b;
+    }
+    private void row(LinearLayout col, Button... bs) {
+        LinearLayout r = new LinearLayout(this);
+        for (Button b : bs) r.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        col.addView(r);
+    }
+
+    private void option(LinearLayout col, String label, String pref) {
+        CheckBox c = new CheckBox(this);
+        c.setText(label);
+        c.setTextColor(FG);
+        c.setChecked(prefs().getBoolean(pref, false));
+        c.setOnCheckedChangeListener((v, on) -> prefs().edit().putBoolean(pref, on).apply());
+        col.addView(c);
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        if (playFrom(getIntent())) return;
+        if (!isTaskRoot() && Intent.ACTION_MAIN.equals(getIntent().getAction()) && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            finish();
+            return;
+        }
+        Games.root(this).mkdirs();
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(32), dp(20), dp(32), dp(20));
+        TextView title = text(getString(R.string.app_name), 28, FG, 0);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        col.addView(title);
+        col.addView(text(getString(R.string.subtitle, BuildConfig.VERSION_NAME), 13, DIM, 0));
+
+        gamesCol = new LinearLayout(this);
+        gamesCol.setOrientation(LinearLayout.VERTICAL);
+        gamesCol.setPadding(0, dp(10), 0, 0);
+        col.addView(gamesCol);
+        status = text("", 14, FG, 8);
+        col.addView(status);
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(1000);
+        bar.setVisibility(View.GONE);
+        col.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(14)));
+        importBtn = button(R.string.btn_add_game, v -> pickFolder(PICK_FOLDER));
+        row(col, importBtn);
+        row(col, button(R.string.btn_saves_in, v -> pickFolder(SAVES_IN)), button(R.string.btn_saves_out, v -> pickFolder(SAVES_OUT)));
+
+        option(col, getString(R.string.opt_low_res, GameActivity.RENDER_MAX), PREF_LOW_RES);
+        option(col, getString(R.string.opt_touch_pad), PREF_TOUCH_PAD);
+
+        col.addView(text(getString(R.string.vk_section_title), 14, ACCENT, 10));
+        vkSpinner = new Spinner(this);
+        vkSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View view, int pos, long id) {
+                if (view instanceof TextView) ((TextView) view).setTextColor(FG);
+                if (vkOptions != null && pos >= 0 && pos < vkOptions.size()) VulkanDriverManager.setMode(Launcher.this, PREFS, vkOptions.get(pos).mode);
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) { }
+        });
+        col.addView(vkSpinner);
+        row(col, button(R.string.vk_btn_import, v -> openDocument(PICK_VK_DRIVER)),
+                button(R.string.vk_btn_remove, v -> { VulkanDriverManager.removeCustomDriver(this, PREFS); refreshDrivers(); }),
+                button(R.string.btn_export_log, v -> exportLog()));
+        col.addView(text(getString(R.string.help, Games.root(this).getAbsolutePath(), new File(getExternalFilesDir(null), "user").getAbsolutePath()), 12, DIM, 14));
+        row(col, button(R.string.btn_about, v -> showAbout()));
+
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setBackgroundColor(BG);
+        sv.addView(col);
+        setContentView(sv);
+        refreshDrivers();
+        refresh();
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); playFrom(i); }
+    @Override protected void onResume() { super.onResume(); if (gamesCol != null && importer == null) refresh(); }
+
+    /** A front end asked for a game: leaving it goes back there, not to this list. */
+    private boolean playFrom(Intent i) {
+        String key = i.getStringExtra(EXTRA_PLAY);
+        if (key == null) return false;
+        startActivity(PlayActivity.intent(this, key));
+        finish();
+        return true;
+    }
+
+    /** Asks the home screen for a shortcut to a game; Android shows it to the player before adding it. */
+    private void pin(Games.Game g) {
+        Bitmap icon = GameIcon.of(g);
+        ShortcutInfo s = new ShortcutInfo.Builder(this, g.name).setShortLabel(Games.shortName(g.name)).setLongLabel(g.name)
+                .setIcon(icon != null ? Icon.createWithAdaptiveBitmap(icon) : Icon.createWithResource(this, R.mipmap.ic_launcher))
+                .setIntent(PlayActivity.intent(this, g.name)).build();
+        ShortcutManager home = getSystemService(ShortcutManager.class);
+        if (!home.isRequestPinShortcutSupported() || !home.requestPinShortcut(s, null)) status.setText(R.string.err_shortcut);
+    }
+
+    private void refresh() {
+        List<Games.Game> gs = Games.list(this);
+        StringBuilder now = new StringBuilder();
+        for (Games.Game g : gs) now.append(g.dir).append('\n');
+        if (now.toString().equals(shown)) return;       // (the focus stays where it was)
+        shown = now.toString();
+        String last = prefs().getString(PREF_LAST, "");
+        gamesCol.removeAllViews();
+        for (Games.Game g : gs) {
+            Button b = new Button(this);
+            b.setText(g.name); b.setAllCaps(false); b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            b.setOnClickListener(v -> startActivity(GameActivity.running == null ? GameActivity.intent(this, g) : PlayActivity.intent(this, g.name)));
+            Bitmap icon = GameIcon.of(g);
+            if (icon != null) {
+                Drawable d = Icon.createWithAdaptiveBitmap(icon).loadDrawable(this);
+                d.setBounds(0, 0, dp(40), dp(40));
+                b.setCompoundDrawables(d, null, null, null);
+            }
+            LinearLayout r = new LinearLayout(this);
+            r.addView(b, new LinearLayout.LayoutParams(0, dp(56), 1f));
+            r.addView(button(R.string.btn_shortcut, v -> pin(g)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)));
+            gamesCol.addView(r);
+            if (g.name.equals(last) || gamesCol.getChildCount() == 1) b.requestFocus();
+        }
+        status.setText(gs.isEmpty() ? getString(R.string.status_no_games) : "");
+    }
+
+    private void refreshDrivers() {
+        VulkanDriverManager.Config cfg = VulkanDriverManager.load(this, PREFS);
+        vkOptions = null;
+        List<VulkanDriverManager.Option> opts = VulkanDriverManager.buildOptions(this, cfg);
+        String[] labels = new String[opts.size()];
+        int sel = 0;
+        for (int i = 0; i < labels.length; i++) { labels[i] = opts.get(i).label; if (opts.get(i).mode.equals(cfg.mode)) sel = i; }
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, labels);
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        vkSpinner.setAdapter(ad);
+        vkSpinner.setSelection(sel, false);
+        vkOptions = opts;
+    }
+
+    /** Opens in Download: that is where a folder copied from a PC can go (Android does not let anybody pick the storage root). */
+    private void pickFolder(int req) {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")), req);
+    }
+    private void openDocument(int req) {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), req);
+    }
+    private void showAbout() {
+        StringBuilder t = new StringBuilder(getString(R.string.about)).append("\n\n");
+        try (java.io.InputStream in = getAssets().open("licenses.txt"); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] b = new byte[8192];
+            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+            t.append(out.toString("UTF-8"));
+        } catch (java.io.IOException e) { t.append(e.getMessage()); }
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.btn_about).setMessage(t).setPositiveButton(android.R.string.ok, null).show();
+    }
+
+    private void exportLog() {
+        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
+                .putExtra(Intent.EXTRA_TITLE, "ffpr-log.txt"), EXPORT_LOG);
+    }
+
+    /** Device, driver and the end of the last game's runtime.log; the folder names in it are the app's own. */
+    private String diagnosticLog() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("APK ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n");
+        sb.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ").append(Build.VERSION.RELEASE).append('\n');
+        sb.append("Driver: ").append(VulkanDriverManager.describeActive(this, VulkanDriverManager.load(this, PREFS))).append('\n');
+        String last = prefs().getString(PREF_LAST, "");
+        sb.append("Game: ").append(last).append("\n\n");
+        try (RandomAccessFile f = new RandomAccessFile(new File(Games.userDir(this, last), "runtime.log"), "r")) {
+            long from = Math.max(0, f.length() - (4L << 20));
+            f.seek(from);
+            byte[] b = new byte[(int) (f.length() - from)];
+            f.readFully(b);
+            sb.append(new String(b, StandardCharsets.UTF_8));
+        } catch (Exception e) { sb.append("no runtime.log\n"); }
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(new ProcessBuilder("logcat", "-d", "-t", "300", "-s", "ffpr:V", "AndroidRuntime:E", "DEBUG:V")
+                .start().getInputStream(), StandardCharsets.UTF_8))) {
+            sb.append("--- logcat ---\n");
+            for (String l; (l = br.readLine()) != null; ) sb.append(l).append('\n');
+        } catch (Exception ignored) { }
+        return sb.toString();
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        Uri uri = res == RESULT_OK && data != null ? data.getData() : null;
+        if (uri == null) return;
+        if (req == PICK_FOLDER) { importFrom(uri); return; }
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            String msg;
+            try {
+                if (req == EXPORT_LOG) {
+                    try (OutputStream os = app.getContentResolver().openOutputStream(uri)) { os.write(diagnosticLog().getBytes(StandardCharsets.UTF_8)); }
+                    msg = getString(R.string.msg_log_exported);
+                } else if (req == SAVES_IN) msg = new SaveTransfer(app).bring(uri);
+                else if (req == SAVES_OUT) msg = new SaveTransfer(app).take(uri);
+                else msg = getString(R.string.vk_status_imported, VulkanDriverManager.importFromUri(this, PREFS, uri));
+            } catch (Throwable t) { msg = getString(R.string.err_failed, String.valueOf(t.getMessage())); }
+            final String m = msg;
+            ui.post(() -> {
+                refreshDrivers();
+                if (req == SAVES_IN || req == SAVES_OUT) status.setText(m);
+                else Toast.makeText(app, m, Toast.LENGTH_LONG).show();
+            });
+        }, "ffpr-io").start();
+    }
+
+    private void importFrom(Uri tree) {
+        importBtn.setEnabled(false);
+        bar.setVisibility(View.VISIBLE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        importer = new GameImporter(this, (file, done, total, bps) -> ui.post(() -> {
+            bar.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
+            status.setText(getString(R.string.status_copying, file, done / 1e9, total / 1e9, bps / 1e6));
+        }));
+        final GameImporter imp = importer;
+        new Thread(() -> {
+            GameImporter.Result r = imp.importTree(tree);
+            ui.post(() -> {
+                importer = null;
+                bar.setVisibility(View.GONE);
+                importBtn.setEnabled(true);
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                refresh();
+                status.setText(r.message);
+            });
+        }, "ffpr-import").start();
+    }
+}
