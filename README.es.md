@@ -16,10 +16,13 @@ Direct3D 11 sobre Vulkan. Dentro no hay Windows, ni Wine, ni Box64.
 ## Estado
 
 Alfa. Los seis juegos funcionan: mapas, menús, combates, tiendas, partidas, sonido, escenas de la historia y finales. Un programa de
-pruebas los ha recorrido sitio por sitio, 3131 sitios y 1107 combates; nadie ha jugado todavía uno entero de principio a fin.
+pruebas los ha recorrido sitio por sitio, 3131 sitios y 1107 combates, y ha lanzado una a una sus 4598 escenas de la historia: 3657
+llegaron al final, las demás se cortaron antes o necesitan lo que pasa antes en la historia, y ninguna cerró el juego. Nadie ha jugado
+todavía uno entero de principio a fin.
 
-Se ha probado en un solo aparato, una AYN Thor (Snapdragon 8 Gen 2, Android 13). Allí los seis van a 60 imágenes por segundo en 1080p
-y tardan unos 20 segundos en llegar al título (el V, 30, por su propia animación de entrada).
+Se ha probado en un solo aparato, una AYN Thor (Snapdragon 8 Gen 2, Android 13), con las versiones de Steam de diciembre de 2026: la
+1.2.0, y la 1.2.1 del VI. Allí los seis van a 60 imágenes por segundo en 1080p y tardan unos 20 segundos en llegar al título (el V, 30,
+por su propia animación de entrada).
 
 Lo que cambia en cada versión está en [`CHANGELOG.md`](CHANGELOG.md), en inglés. Las notas de cada versión llevan también el español.
 

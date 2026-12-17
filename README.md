@@ -16,10 +16,13 @@ threads, sound, gamepads, and Direct3D 11 on top of Vulkan. There is no Windows,
 ## Status
 
 Alpha. All six games work: maps, menus, battles, shops, saves, sound, story scenes and endings. A test program has visited
-them place by place, 3,131 places and 1,107 battles, and nobody has played a whole game from start to finish yet.
+them place by place, 3,131 places and 1,107 battles, and has started their 4,598 story scenes one by one: 3,657 ran to their end, the
+others were cut short or need what comes before them in the story, and none of them closed the game. Nobody has played a whole game
+from start to finish yet.
 
-It has been tested on one device, an AYN Thor (Snapdragon 8 Gen 2, Android 13). There the six run at 60 fps in 1080p, and take
-about 20 seconds to get to the title (V takes 30, because of its own opening).
+It has been tested on one device, an AYN Thor (Snapdragon 8 Gen 2, Android 13), with the Steam versions of December 2026: 1.2.0,
+and 1.2.1 for VI. There the six run at 60 fps in 1080p, and take about 20 seconds to get to the title (V takes 30, because of its
+own opening).
 
 What changed in each version: [`CHANGELOG.md`](CHANGELOG.md).
 
