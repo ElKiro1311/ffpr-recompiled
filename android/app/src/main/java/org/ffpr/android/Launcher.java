@@ -188,6 +188,7 @@ public class Launcher extends Activity {
                 b.setCompoundDrawables(d, null, null, null);
             }
             LinearLayout r = new LinearLayout(this);
+            r.setBaselineAligned(false);
             r.addView(b, new LinearLayout.LayoutParams(0, dp(56), 1f));
             r.addView(button(R.string.btn_shortcut, v -> pin(g)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)));
             gamesCol.addView(r);
