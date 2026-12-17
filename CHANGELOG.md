@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1-alpha (2026-12-17)
+
+- Dual-screen mode: the first time that a session reached the world map of *Final Fantasy II*, *III* or *IV*, the other screen could
+  show the towns on an empty background, with no land, until you left and came back.
+- A front end that had opened the list and then asks for a game gets the game. Only the list came to the front.
+
 ## 0.3.0-alpha (2026-12-17)
 
 - **Dual-screen mode**, on devices with two screens of their own, such as the AYN Thor: a switch above the list of games, off

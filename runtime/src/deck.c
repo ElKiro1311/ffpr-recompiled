@@ -346,6 +346,11 @@ static int keep(uint64_t rt, float x, float y, int w, int h, int see_through)
         for (uint32_t *d = px + (size_t)row * (size_t)w, *e = d + w; d < e; d++, s += 4) *d = on_blue(s[0], s[1], s[2], see_through ? s[3] : 255);
     invoke(C, method(ko, "Destroy", 1), 0, self, NULL);
     if (!px) return 0;
+    if (see_through) {                                        /* one colour all over: the drawing has not reached the graphics memory yet */
+        size_t i = 1, n = (size_t)w * (size_t)h;
+        while (i < n && px[i] == px[0]) i++;
+        if (i == n) { free(px); return 0; }
+    }
     pthread_mutex_lock(&g_mu);
     free(g_pic.px);
     g_pic.px = px; g_pic.w = w; g_pic.h = h; g_pic.id = ++id;
@@ -414,7 +419,7 @@ static void map(uint64_t ud, int state)
     uint64_t ui = ask("Last.Map", "MapUIManager", "get_Instance", 0, NULL), box, it, who;
     int id = num(ud, "get_CurrentMapId");
     if (!fc) return;
-    if (id != at_map) { at_map = id; pic = 0; wait = 2; tries = 5; }
+    if (id != at_map) { at_map = id; pic = 0; wait = 2; tries = 60; }
     if (state == GS_PLAYER && !pic && tries && wait-- <= 0) {
         uint64_t t0 = w64_now_ns();
         w = 16 * open_num(get(fc, "GetCollisionLayerWidth")); h = 16 * open_num(get(fc, "GetCollisionLayerHeight"));
@@ -422,8 +427,8 @@ static void map(uint64_t ud, int state)
         out = box && *(uint8_t *)(uintptr_t)(box + 16);
         if (out) pic = keep_sprite(world(ui), &pw, &ph);
         else if (w > 0 && h > 0 && w <= 2560 && h <= 2560) pic = shoot(fc, pw = w, ph = h);
-        w64_log("[deck] map %d, %dx%d%s: picture %d (%dx%d) in %.1f ms", id, w, h, out ? ", world" : "", pic, pw, ph, (double)(w64_now_ns() - t0) / 1e6);
-        wait = 20; tries--;                                   /* (the drawing of the world may still be loading) */
+        if (pic || !out || tries == 1) w64_log("[deck] map %d, %dx%d%s: picture %d (%dx%d) in %.1f ms", id, w, h, out ? ", world" : "", pic, pw, ph, (double)(w64_now_ns() - t0) / 1e6);
+        wait = 5; tries--;                                    /* (the drawing of the world may still be loading: again in half a second) */
         if (!out) tries = 0;
     }
     float p[3], dir[2] = { 0, 0 };
