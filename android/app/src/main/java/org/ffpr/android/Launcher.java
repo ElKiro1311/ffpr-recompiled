@@ -29,6 +29,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Spinner;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -46,7 +47,7 @@ import java.util.List;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_LAST = "last";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_DECK = "second_screen", PREF_LAST = "last";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     private static final int FG = Color.rgb(230, 232, 238), DIM = Color.rgb(150, 160, 180), ACCENT = Color.rgb(120, 190, 255), BG = Color.rgb(12, 16, 28);
@@ -89,6 +90,19 @@ public class Launcher extends Activity {
         col.addView(c);
     }
 
+    /** The dual-screen mode, off until the player turns it on: above the games, to choose it before adding or opening one. */
+    private void dualScreen(LinearLayout col) {
+        Switch s = new Switch(this);
+        s.setText(R.string.opt_deck);
+        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        s.setTextColor(FG);
+        s.setPadding(dp(4), dp(12), dp(4), 0);
+        s.setChecked(prefs().getBoolean(PREF_DECK, false));
+        s.setOnCheckedChangeListener((v, on) -> prefs().edit().putBoolean(PREF_DECK, on).apply());
+        col.addView(s);
+        col.addView(text(getString(R.string.opt_deck_help), 13, DIM, 0));
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (playFrom(getIntent())) return;
@@ -105,6 +119,7 @@ public class Launcher extends Activity {
         col.addView(title);
         col.addView(text(getString(R.string.subtitle, BuildConfig.VERSION_NAME), 13, DIM, 0));
 
+        if (Deck.has(this)) dualScreen(col);
         gamesCol = new LinearLayout(this);
         gamesCol.setOrientation(LinearLayout.VERTICAL);
         gamesCol.setPadding(0, dp(10), 0, 0);

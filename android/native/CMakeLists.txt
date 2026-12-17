@@ -33,7 +33,7 @@ target_compile_definitions(main PRIVATE W64_LAZY_JIT=1)
 # -fsigned-char: plain char is unsigned on arm64 but signed on the x86 host the runtime is developed on.
 target_compile_options(main PRIVATE $<$<COMPILE_LANGUAGE:C>:-O2 -g -fwrapv -fno-strict-aliasing -ffp-contract=off -fsigned-char -Wno-unused-function>
     $<$<COMPILE_LANGUAGE:CXX>:-O2 -std=c++17 -w>)
-target_link_libraries(main PRIVATE SDL3::SDL3-shared hp_dxvk vulkan log android mediandk m)
+target_link_libraries(main PRIVATE SDL3::SDL3-shared hp_dxvk vulkan log android jnigraphics mediandk m)
 if(ADRENO_DIR)
   target_compile_definitions(main PRIVATE NINAH_ADRENOTOOLS=1)
   target_link_libraries(main PRIVATE adrenotools)

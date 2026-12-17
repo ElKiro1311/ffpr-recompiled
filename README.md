@@ -54,6 +54,11 @@ Android deletes its games and saves with it.
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
 
+**Dual-screen mode.** On a device with two screens of its own, such as the AYN Thor, the switch above the list of games turns it on.
+The other screen then shows the map of the place with its
+doors and shops, your party, the items with what they do, the enemies and their HP in a battle, and the boosts of the game, to
+change with a tap. **Hide** closes it until you come back to the game. It is off until you turn it on. A TV or a monitor keeps mirroring the game.
+
 **Settings.** If the device gets hot, **Lower resolution** helps a little. If its own Vulkan driver gives trouble, the app can
 use one that you import: an Adrenotools `.zip` or an `.so`.
 

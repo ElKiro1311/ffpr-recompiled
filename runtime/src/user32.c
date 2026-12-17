@@ -381,11 +381,15 @@ static void put_msg(uint64_t p, const qmsg_t *m)
 static void PeekMessageW_(CPU *c)
 {
     qmsg_t m;
+    uint64_t to = A(0), hwnd = A(1);            /* (what follows calls the game: the registers do not survive it) */
+    uint32_t lo = AU(2), hi = AU(3);
+    int remove = (int)(w64_arg(c, 4) & 1);
 #ifdef W64_TOUR
     void w64_tour_poll(CPU *c); w64_tour_poll(c);
 #endif
-    if (!q_take(&m, A(1), AU(2), AU(3), (int)(w64_arg(c, 4) & 1))) RET(0);
-    put_msg(A(0), &m);
+    void w64_deck_poll(CPU *c); w64_deck_poll(c);
+    if (!q_take(&m, hwnd, lo, hi, remove)) RET(0);
+    put_msg(to, &m);
     RET(1);
 }
 static void GetMessageW_(CPU *c)
@@ -1072,6 +1076,8 @@ static void input_command(const char *t)
     else if (!strcmp(cmd, "state")) { void w64_tour_state(int); w64_tour_state(a); }
     else if (!strcmp(cmd, "peek")) { void w64_tour_peek(const char *); w64_tour_peek(txt); }
     else if (!strcmp(cmd, "find")) { void w64_tour_find(const char *); w64_tour_find(txt); }
+    else if (!strcmp(cmd, "group")) { void w64_tour_group(const char *); w64_tour_group(txt); }
+    else if (!strcmp(cmd, "where")) { void w64_tour_where(void); w64_tour_where(); }
 #endif
     else if (!strcmp(cmd, "text")) for (char *p = txt; *p; p++) w64_user32_post_input(0x0102, (uint64_t)(uint8_t)*p, 1);
     else if (!strcmp(cmd, "enter")) {

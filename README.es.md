@@ -54,6 +54,12 @@ Android borra con ella sus juegos y sus partidas.
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
 menús se pueden tocar: el primer toque elige y el segundo acepta.
 
+**Modo de dos pantallas.** En un aparato con dos pantallas propias, como la AYN Thor, se activa con el interruptor que hay encima de la
+lista de juegos. La otra pantalla enseña entonces el mapa del sitio con sus puertas y
+tiendas, tu grupo, los objetos con lo que hacen, los enemigos con su vida durante un combate y las ayudas del juego, que se cambian
+con un toque. **Ocultar** la cierra hasta que vuelvas al juego. Viene apagado. Una tele o un monitor siguen copiando el
+juego.
+
 **Ajustes.** Si el aparato se calienta, **Menos resolución** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
 uno que importes: un `.zip` de Adrenotools o un `.so`.
 

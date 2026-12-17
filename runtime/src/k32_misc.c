@@ -726,6 +726,18 @@ static void exc_log(CPU *c, uint64_t obj, uint64_t ret)
     }
 #ifdef W64_TOUR
     exc_site(c, name);
+    int32_t len = 0; uint16_t w[60]; uint64_t lm = 0;
+    if (strstr(name, "Factor") && safe_rd(ex + 0x88, &lm, 8) && lm && safe_rd(lm + 0x10, &len, 4) && len > 0 &&
+        safe_rd(lm + 0x14, w, (size_t)(len < 60 ? len : 60) * 2)) {                                                          /* an error of the script itself (AlertFactor.logMessage) */
+        char u[190]; int o = 0;
+        for (int i = 0; i < len && i < 60; i++) {
+            if (w[i] < 0x80) u[o++] = w[i] < 32 ? ' ' : (char)w[i];
+            else if (w[i] < 0x800) { u[o++] = (char)(0xC0 | w[i] >> 6); u[o++] = (char)(0x80 | (w[i] & 63)); }
+            else { u[o++] = (char)(0xE0 | w[i] >> 12); u[o++] = (char)(0x80 | (w[i] >> 6 & 63)); u[o++] = (char)(0x80 | (w[i] & 63)); }
+        }
+        u[o] = 0;
+        w64_log("[script] %s: %s", name, u);
+    }
     if (k > 25 && k % 500) return;
 #endif
     w64_log("[exc] throw #%lu %s%s%s from %#llx: %s", k, ns, ns[0] ? "." : "", name, (unsigned long long)ret, m);

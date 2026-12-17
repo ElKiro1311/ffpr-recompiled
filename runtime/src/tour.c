@@ -5,13 +5,13 @@
  *   weak:1                 from now on the enemies have one point of life (weak:0 = no more)
  *   fight:<monster party>  start that battle (needs W64_TOUR_PARTY=<GetData<MonsterParty>>:<its MethodInfo slot>)
  *   peek:<address>[>offset...][*count]  log memory as 8-byte words (hexadecimal); each '>' follows the pointer found there
- *   find:<address>[>offset...][*max]    log where the 8-byte word of that address is found again (the objects of a class) */
+ *   find:<address>[>offset...][*max]    log where the 8-byte word of that address is found again (the objects of a class)
+ *   group:<name>           put the characters of that part of the story on the map (ev_e_0087), before its scene
+ *   where:                 log the script under way: its name, the instruction it is at and those of its puppets */
 #define _GNU_SOURCE
 #include "w64.h"
 #ifdef W64_TOUR
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "managed.h"
 #include <unistd.h>
 #include <sys/uio.h>
 #include <sys/mman.h>
@@ -82,70 +82,6 @@ static char g_want_event[64]; static volatile int g_event_ready, g_want_state = 
 void w64_tour_event(const char *script) { snprintf(g_want_event, sizeof g_want_event, "%s", script); g_event_ready = 1; }
 void w64_tour_state(int state) { g_want_state = state; }
 
-static uint64_t api(const char *name)
-{
-    w64_module_t *m = w64_module_find("GameAssembly.dll");
-    uint64_t f = m && m->attached ? w64_module_export(m, name) : 0;
-    return f;
-}
-#define API(n) static uint64_t f_##n; if (!f_##n) f_##n = api("il2cpp_" #n)
-static uint64_t class_of(CPU *c, const char *assembly, const char *ns, const char *name)
-{
-    API(domain_get); API(domain_assembly_open); API(assembly_get_image); API(class_from_name);
-    uint64_t d = w64_call(c, f_domain_get, 0), a = d ? w64_call(c, f_domain_assembly_open, 2, d, (uint64_t)(uintptr_t)assembly) : 0;
-    uint64_t i = a ? w64_call(c, f_assembly_get_image, 1, a) : 0;
-    return i ? w64_call(c, f_class_from_name, 3, i, (uint64_t)(uintptr_t)ns, (uint64_t)(uintptr_t)name) : 0;
-}
-static uint64_t method_of(CPU *c, uint64_t klass, const char *name, int n)
-{
-    API(class_get_method_from_name);
-    return klass ? w64_call(c, f_class_get_method_from_name, 3, klass, (uint64_t)(uintptr_t)name, (uint64_t)(int64_t)n) : 0;
-}
-static uint64_t class_of_object(CPU *c, uint64_t o) { API(object_get_class); return o ? w64_call(c, f_object_get_class, 1, o) : 0; }
-static uint64_t invoke(CPU *c, uint64_t method, uint64_t obj, void **args, int *failed)
-{
-    API(runtime_invoke);
-    uint64_t exc = 0;
-    if (failed) *failed = 1;
-    if (!method) return 0;
-    uint64_t r = w64_call(c, f_runtime_invoke, 4, method, obj, (uint64_t)(uintptr_t)args, (uint64_t)(uintptr_t)&exc);
-    if (exc) {
-        API(class_get_name);
-        w64_log("[tour] exception %s", (const char *)(uintptr_t)w64_call(c, f_class_get_name, 1, class_of_object(c, exc)));
-        return 0;
-    }
-    if (failed) *failed = 0;
-    return r;
-}
-static uint64_t find_object(CPU *c, uint64_t klass)
-{
-    API(class_get_type); API(type_get_object);
-    static uint64_t m;
-    if (!m) m = method_of(c, class_of(c, "UnityEngine.CoreModule", "UnityEngine", "Object"), "FindObjectOfType", 1);
-    if (!klass) return 0;
-    void *args[1] = { (void *)(uintptr_t)w64_call(c, f_type_get_object, 1, w64_call(c, f_class_get_type, 1, klass)) };
-    return invoke(c, m, 0, args, NULL);
-}
-static uint64_t field(CPU *c, uint64_t obj, const char *name)
-{
-    API(class_get_field_from_name); API(field_get_offset);
-    uint64_t f = obj ? w64_call(c, f_class_get_field_from_name, 2, class_of_object(c, obj), (uint64_t)(uintptr_t)name) : 0;
-    return f ? rd64(obj + (uint32_t)w64_call(c, f_field_get_offset, 1, f)) : 0;
-}
-/* -1 = not in the game proper (title, loading the scene) */
-static int game_state(CPU *c)
-{
-    static uint64_t mi, mc;
-    uint64_t k = class_of(c, "Assembly-CSharp", "Last.Management", "SceneManager");
-    if (!mi) { mi = method_of(c, k, "get_Instance", 0); mc = method_of(c, k, "GetCurrentSubSceneManager", 0); }
-    uint64_t sm = invoke(c, mi, 0, NULL, NULL), sub = sm ? invoke(c, mc, sm, NULL, NULL) : 0;
-    if (!sub) return -1;
-    API(class_get_name);
-    uint64_t ks = class_of_object(c, sub);
-    if (strcmp((const char *)(uintptr_t)w64_call(c, f_class_get_name, 1, ks), "SubSceneManagerMainGame")) return -1;
-    uint64_t box = invoke(c, method_of(c, ks, "GetCurrentState", 0), sub, NULL, NULL);
-    return box ? (int)rd32(box + 16) : -1;
-}
 static uint64_t event_procedure(CPU *c) { return field(c, find_object(c, class_of(c, "Assembly-CSharp", "", "MainGame")), "eventProcedure"); }
 static void go_to_map(CPU *c, int map, int point)
 {
@@ -211,6 +147,61 @@ static int run_event(CPU *c, const char *name, int last_try)
     int ok = !failed && box && *(uint8_t *)(uintptr_t)(box + 16);
     if (ok || failed || last_try) w64_log("[tour] event %s: %s", name, failed ? "REFUSED" : ok ? "asked" : "NOT THERE");
     return ok || failed;
+}
+/* Puts the characters of a part of the story on the map, as the instruction SetEntities does. */
+static char g_want_group[64]; static volatile int g_group_ready;
+void w64_tour_group(const char *name) { snprintf(g_want_group, sizeof g_want_group, "%s", name); g_group_ready = 1; }
+static void set_group(CPU *c, const char *name)
+{
+    API(string_new);
+    uint64_t in = find_object(c, class_of(c, "Assembly-CSharp", "Last.Interpreter", "Integrator"));
+    uint64_t ma = in ? invoke(c, method_of(c, class_of_object(c, in), "get_mapAccessor", 0), in, NULL, NULL) : 0, k = class_of_object(c, ma);
+    uint64_t m = method_of(c, k, "SetEventEntityGroup", 1);
+    if (!m) m = method_of(c, k, "Last.Map.IMapAccessor.SetEventEntityGroup", 1);
+    void *a[1] = { (void *)(uintptr_t)w64_call(c, f_string_new, 1, PTR(name)) };
+    int failed = 1;
+    if (ma) invoke(c, m, ma, a, &failed);
+    w64_log("[tour] group %s: %s", name, failed ? "REFUSED" : "asked");
+}
+/* Where the script under way is: the main core's instruction (with its operands) and those of the puppets still moving. */
+static volatile int g_want_where;
+void w64_tour_where(void) { g_want_where = 1; }
+static size_t put_text(char *b, size_t o, size_t max, uint64_t s)
+{
+    int n = s ? (int)rd32(s + 16) : 0;
+    for (int i = 0; i < n && i < 40 && o + 4 < max; i++) {
+        unsigned u = *(uint16_t *)(uintptr_t)(s + 20 + 2 * (uint64_t)i);
+        if (u < 0x80) b[o++] = (char)u;
+        else if (u < 0x800) { b[o++] = (char)(0xC0 | u >> 6); b[o++] = (char)(0x80 | (u & 63)); }
+        else { b[o++] = (char)(0xE0 | u >> 12); b[o++] = (char)(0x80 | (u >> 6 & 63)); b[o++] = (char)(0x80 | (u & 63)); }
+    }
+    b[o] = 0;
+    return o;
+}
+static void where(CPU *c)
+{
+    char b[900]; size_t o = 0;
+    uint64_t in = find_object(c, class_of(c, "Assembly-CSharp", "Last.Interpreter", "Integrator")), cores = in ? field(c, in, "cores") : 0;
+    if (!cores) { w64_log("[where] no interpreter"); return; }
+    o = put_text(b, o, sizeof b, rd64(in + 0x40));
+    o += (size_t)snprintf(b + o, sizeof b - o, " working %d message %d map %d end %d paused %d", rd8(in + 0x18), rd8(in + 0x19), rd8(in + 0x1A), (int)rd32(in + 0x78), rd8(in + 0xD8));
+    int n = (int)rd32(cores + 24), shown = 0;
+    for (int i = 0; i < n && i < 43 && o < sizeof b - 220; i++) {
+        uint64_t k = rd64(cores + 32 + 8 * (uint64_t)i), sr = k ? rd64(k + 0x20) : 0, pc = k ? rd64(k + 0x18) : 0, ins = k ? rd64(k + 0x48) : 0;
+        int st = sr ? (int)rd32(sr + 0x10) : -1;
+        if (i && (st == 0 || st == 4 || shown >= 5)) continue;
+        shown++;
+        o += (size_t)snprintf(b + o, sizeof b - o, " | %d s%d @%d ", i, st, pc ? (int)rd32(pc + 0x10) : -1);
+        if (!ins) continue;
+        o = put_text(b, o, sizeof b - 120, rd64(ins + 0x18));
+        uint64_t op = rd64(ins + 0x20), v = op ? rd64(op + 0x10) : 0;
+        for (int j = 0; v && j < 4 && j < (int)rd32(v + 24); j++) o += (size_t)snprintf(b + o, sizeof b - o, " %d", (int)rd32(v + 32 + 4 * (uint64_t)j));
+        v = op ? rd64(op + 0x18) : 0;
+        if (v && rd32(v + 24)) { double d; uint64_t r = rd64(v + 32); memcpy(&d, &r, 8); if (d) o += (size_t)snprintf(b + o, sizeof b - o, " %g", d); }
+        v = op ? rd64(op + 0x20) : 0;
+        if (v && rd32(v + 24) && rd64(v + 32)) { b[o++] = ' '; o = put_text(b, o, sizeof b - 120, rd64(v + 32)); }
+    }
+    w64_log("[where] %s", b);
 }
 /* Leaves every enemy with one point of life: the next blow wins the battle in the game's own way, with the fall of the
  * boss, its next shape and the scene that follows. While it is on, the enemies that appear later as well. */
@@ -286,6 +277,8 @@ void w64_tour_poll(CPU *c)
         static int tries;
         if (run_event(c, g_want_event, tries > 120) || tries > 120) { g_event_ready = 0; tries = 0; } else tries++;
     }
+    if (g_group_ready && s == 3) { g_group_ready = 0; set_group(c, g_want_group); }
+    if (g_want_where) { g_want_where = 0; where(c); }
     if (g_want_state >= 0 && s >= 0) { int w = g_want_state; g_want_state = -1; change_state(c, w); }
     inside = 0;
 }

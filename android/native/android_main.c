@@ -282,6 +282,40 @@ JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeTap(JNIEnv *env,
     if (pthread_create(&th, NULL, tap_thread, (void *)v) == 0) pthread_detach(th);
 }
 
+/* ---- the panel of the second screen (Deck.java; runtime/src/deck.c) ---- */
+#include <android/bitmap.h>
+void w64_deck_want(int want);
+void w64_deck_do(const char *what);
+size_t w64_deck_json(int which, unsigned *seq, char *to, size_t cap);
+int w64_deck_picture(int id, int w, int h, uint16_t *to, size_t stride);
+JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeWant(JNIEnv *env, jclass cls, jint want) { (void)env; (void)cls; w64_deck_want(want); }
+JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeDo(JNIEnv *env, jclass cls, jstring order)
+{
+    (void)cls;
+    const char *s = (*env)->GetStringUTFChars(env, order, NULL);
+    if (s) { w64_deck_do(s); (*env)->ReleaseStringUTFChars(env, order, s); }
+}
+JNIEXPORT jbyteArray JNICALL Java_org_ffpr_android_Deck_nativeRead(JNIEnv *env, jclass cls, jint which, jboolean again)
+{
+    static unsigned seq[2]; static char b[160 << 10];       /* (one reader at a time) */
+    (void)cls;
+    if (again) seq[which] = ~0u;
+    size_t n = w64_deck_json(which, &seq[which], b, sizeof b);
+    jbyteArray a = n ? (*env)->NewByteArray(env, (jsize)n) : NULL;
+    if (a) (*env)->SetByteArrayRegion(env, a, 0, (jsize)n, (const jbyte *)b);
+    return a;
+}
+JNIEXPORT jboolean JNICALL Java_org_ffpr_android_Deck_nativePicture(JNIEnv *env, jclass cls, jint id, jobject to)
+{
+    (void)cls;
+    AndroidBitmapInfo i;
+    void *px;
+    if (AndroidBitmap_getInfo(env, to, &i) || i.format != ANDROID_BITMAP_FORMAT_RGB_565 || AndroidBitmap_lockPixels(env, to, &px)) return JNI_FALSE;
+    int ok = w64_deck_picture(id, (int)i.width, (int)i.height, px, i.stride);
+    AndroidBitmap_unlockPixels(env, to);
+    return ok != 0;
+}
+
 /* ---- text fields: the game opens or closes one (runtime/src/ime.c), GameActivity shows the keyboard ---- */
 extern void (*w64_text_input)(int on);
 void w64_text_enter(const uint16_t *s, int n);

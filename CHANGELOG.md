@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-alpha (2026-12-17)
+
+- **Dual-screen mode**, on devices with two screens of their own, such as the AYN Thor: a switch above the list of games, off
+  until you turn it on. The other screen shows the map of the place with its doors
+  and shops, the party, the items with what they do, the enemies and their HP in a battle, and the boosts of the game, to change
+  with a tap. **Hide** closes it.
+
 ## 0.2.0-alpha (2026-12-16)
 
 - The app is now called **FFPR Recomp**.

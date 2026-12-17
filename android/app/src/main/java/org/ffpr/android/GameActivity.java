@@ -161,7 +161,21 @@ public class GameActivity extends SDLActivity {
         getWindow().setAttributes(p);
     }
 
+    /** The panel of the second screen, if the player wants it. */
+    private Deck deck;
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (deck != null) deck.resume();
+    }
+
+    @Override protected void onPause() {
+        if (deck != null) deck.pause();
+        super.onPause();
+    }
+
     @Override protected void onDestroy() {
+        if (deck != null) deck.close();
         getSystemService(InputManager.class).unregisterInputDeviceListener(padWatch);
         super.onDestroy();
     }
@@ -173,6 +187,7 @@ public class GameActivity extends SDLActivity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         askFor60Hz();
         showTouchPad();
+        if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_DECK, false)) deck = new Deck(this);
         getSystemService(InputManager.class).registerInputDeviceListener(padWatch, null);
         VulkanDriverManager.Config vk = VulkanDriverManager.load(this, Launcher.PREFS);
         nativeSetenv("NINAH_VK_DRIVER", vk.mode);
