@@ -30,12 +30,12 @@ Lo que cambia en cada versión está en [`CHANGELOG.md`](CHANGELOG.md), en ingl�
 
 Hace falta Android 10 o posterior, un procesador ARM de 64 bits y Vulkan 1.1.
 
-1. Instala `FFPR-Recomp-<versión>.apk`, de la
+1. Instala `FFPR-Recomp-VERSIÓN.apk`, de la
    [última versión](https://github.com/ElKiro1311/ffpr-recompiled/releases/latest).
 2. Copia la carpeta de tu instalación de PC al aparato, a una tarjeta o a un USB: la que tiene `FINAL FANTASY….exe` junto a su
    carpeta `_Data`. Cada juego ocupa entre 0,4 y 1 GB.
 3. Abre la app, toca **Añadir un juego** y elige esa carpeta. Si lo prefieres, cópiala por USB directamente en
-   `Android/data/org.ffpr.android/files/games/<cualquier nombre>/`.
+   `Android/data/org.ffpr.android/files/games/CUALQUIER_NOMBRE/`.
 4. Toca el juego. La primera vez tarda más: la app recompila el código y guarda el resultado, unos 90 MB por juego.
 
 Una sola app lleva los seis juegos. Si solo tienes uno, añade solo ese.

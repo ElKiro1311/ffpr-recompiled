@@ -30,12 +30,12 @@ What changed in each version: [`CHANGELOG.md`](CHANGELOG.md).
 
 You need Android 10 or later, a 64-bit ARM processor and Vulkan 1.1.
 
-1. Install `FFPR-Recomp-<version>.apk` from the
+1. Install `FFPR-Recomp-VERSION.apk` from the
    [latest release](https://github.com/ElKiro1311/ffpr-recompiled/releases/latest).
 2. Copy the folder of your PC installation to the device, to a card or to a USB drive: the one that holds
    `FINAL FANTASY….exe` next to its `_Data` folder. Each game takes between 0.4 and 1 GB.
 3. Open the app, tap **Add a game** and choose that folder. If you prefer, copy it over USB straight to
-   `Android/data/org.ffpr.android/files/games/<any name>/`.
+   `Android/data/org.ffpr.android/files/games/ANY_NAME/`.
 4. Tap the game. The first start takes longer: the app recompiles the code and keeps the result, about 90 MB per game.
 
 One app holds the six games. If you only have one of them, add just that one.
@@ -80,7 +80,7 @@ JDK 21, Python 3, and Rust with the `aarch64-linux-android` target. Write the pa
 ```sh
 sh tools/fetch_deps.sh            # DXVK Native, SDL 3 and libadrenotools, into third_party/
 sh tools/build_android_win.sh     # the translator, DXVK, the runtime and SDL
-sh tools/build_apk_win.sh         # out/FFPR-Recomp-<version>.apk
+sh tools/build_apk_win.sh         # out/FFPR-Recomp-VERSION.apk
 ```
 
 `tools/build_host_lazy.sh` builds the same runtime as a Linux x86-64 program, inside the image of `docker/Dockerfile`. Most of
