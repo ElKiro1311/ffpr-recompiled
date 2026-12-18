@@ -5,6 +5,10 @@
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- So that the save door below can check that RecompLauncher is the one asking. -->
+    <queries>
+        <package android:name="com.recomplauncher.app" />
+    </queries>
     <!-- allowNativeHeapPointerTagging=false: the recompiled x86-64 code sees heap pointers as
          plain 64-bit integers; tagged pointers (top byte) would leak into its arithmetic. -->
     <application
@@ -49,5 +53,13 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- RecompLauncher's save door (docs/DEVELOPERS.md of elripalda/RecompLauncher, GPL-3.0): cloud saves for
+             RecompLauncher only. The saves of the six games and nothing else, in the order I to VI. -->
+        <provider
+            android:name="com.recomplauncher.savedoor.RecompSaveDoor"
+            android:authorities="${applicationId}.recompsaves"
+            android:exported="true">
+            <meta-data android:name="recomplauncher.saves" android:value="{external}/user/FINAL FANTASY/C/Users/Player/Documents/My Games/FINAL FANTASY PR/Steam/76561197960265729;{external}/user/FINAL FANTASY II/C/Users/Player/Documents/My Games/FINAL FANTASY II PR/Steam/76561197960265729;{external}/user/FINAL FANTASY III/C/Users/Player/Documents/My Games/FINAL FANTASY III PR/Steam/76561197960265729;{external}/user/FINAL FANTASY IV/C/Users/Player/Documents/My Games/FINAL FANTASY IV PR/Steam/76561197960265729;{external}/user/FINAL FANTASY V/C/Users/Player/Documents/My Games/FINAL FANTASY V PR/Steam/76561197960265729;{external}/user/FINAL FANTASY VI/C/Users/Player/Documents/My Games/FINAL FANTASY VI PR/Steam/76561197960265729" />
+        </provider>
     </application>
 </manifest>

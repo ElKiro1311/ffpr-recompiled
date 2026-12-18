@@ -14,7 +14,7 @@ cat > "$W/gen/org/ffpr/android/BuildConfig.java" <<EOF
 package $PKG;
 final class BuildConfig { static final String VERSION_NAME = "$VN"; static final int VERSION_CODE = $VC; }
 EOF
-sed "s/<manifest /<manifest package=\"$PKG\" /" $S/AndroidManifest.xml > "$W/AndroidManifest.xml"
+sed "s/<manifest /<manifest package=\"$PKG\" /; s/\${applicationId}/$PKG/g" $S/AndroidManifest.xml > "$W/AndroidManifest.xml"
 "$BT/aapt2.exe" compile --dir $S/res -o "$W/res.zip"
 "$BT/aapt2.exe" link -I "$AJ" --manifest "$W/AndroidManifest.xml" --min-sdk-version 29 --target-sdk-version 35 --version-code $VC --version-name "$VN" \
   ${DEBUGGABLE:+--debug-mode} --java "$W/gen" -o "$W/base.apk" "$W/res.zip"

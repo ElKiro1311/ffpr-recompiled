@@ -43,6 +43,9 @@ def main():
     parts.append(("SDL 3", read(os.path.join(PORT, "third_party", "SDL3-3.2.12", "LICENSE.txt"))))
     parts.append(("libadrenotools", read(os.path.join(PORT, "third_party", "libadrenotools", "LICENSE"))))
     parts.append(("linkernsbypass", read(os.path.join(PORT, "third_party", "libadrenotools", "lib", "linkernsbypass", "LICENSE"))))
+    parts.append(("RecompLauncher save door (RecompSaveDoor.java), from RecompLauncher by elripalda: GNU GPL 3.0. "
+                  "Because the app includes it, the app as a whole is distributed under the GPL 3.0; its own code is also under the MIT licence above",
+                  read(os.path.join(PORT, "android", "app", "src", "main", "java", "com", "recomplauncher", "savedoor", "LICENSE"))))
     apache, llvm, mit, rest = [], [], [], []
     apache_text = None
     for p in crates():

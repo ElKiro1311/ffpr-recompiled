@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0-alpha (2026-12-18)
+
+- **Cloud saves with [RecompLauncher](https://recomplauncher.com)**, with nothing to set up: the app has RecompLauncher's save door,
+  which lets RecompLauncher alone copy the saves of the six games (only the saves) while no game is open.
+- Because the save door is under the GNU GPL 3.0, the APK is now distributed under the GPL 3.0. The code of this project keeps the
+  MIT licence.
+
 ## 0.3.1-alpha (2026-12-17)
 
 - Dual-screen mode: the first time that a session reached the world map of *Final Fantasy II*, *III* or *IV*, the other screen could

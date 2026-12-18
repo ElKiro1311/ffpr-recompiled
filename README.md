@@ -51,6 +51,10 @@ am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
 were on the device in a folder next to them. **Copy saves to a folder** is the way back. Do that before uninstalling the app:
 Android deletes its games and saves with it.
 
+**Cloud saves.** With [RecompLauncher](https://recomplauncher.com) on the same device, its cloud saves work with nothing to set up:
+the app has RecompLauncher's save door, which lets RecompLauncher alone (it checks its name and signature) copy the saves of the
+six games, and nothing else, while no game is open.
+
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
 
@@ -67,7 +71,7 @@ The games follow the language of the device, among the twelve that they have. Th
 ## Known issues
 
 - One device tested. Reports from others are welcome, above all from those without an Adreno graphics chip.
-- No Steam achievements or cloud saves: the games run as they do on a PC without Steam.
+- No Steam achievements or Steam Cloud: the games run as they do on a PC without Steam. RecompLauncher's cloud saves do work.
 - The list of saves can show today's date on a save made by a PC with other regional settings. The games read that date in the
   format of the current region. The save itself is fine.
 
@@ -109,7 +113,11 @@ exceptions (`runtime/include/`) come from [pcrecomp](https://github.com/sp00nzne
 [libadrenotools](https://github.com/bylaws/libadrenotools) (BSD 2-clause). [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) has the
 list, and the app shows their licences in **About and licences**.
 
-The code of this project has the MIT licence ([`LICENSE`](LICENSE)). It covers nothing of Square Enix.
+The code of this project has the MIT licence ([`LICENSE`](LICENSE)). It covers nothing of Square Enix. The app also includes
+RecompLauncher's save door ([`RecompSaveDoor.java`](android/app/src/main/java/com/recomplauncher/savedoor/RecompSaveDoor.java),
+unchanged, from [RecompLauncher](https://github.com/elripalda/RecompLauncher) by elripalda), which is under the GNU GPL 3.0
+([its licence](android/app/src/main/java/com/recomplauncher/savedoor/LICENSE)). Because of that file, the APK as a whole is
+distributed under the GPL 3.0, and its full source is this repository.
 
 ## Problems and suggestions
 

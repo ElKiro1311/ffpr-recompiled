@@ -51,6 +51,10 @@ am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
 al lado, las que hubiera en el aparato. **Copiar partidas a una carpeta** es el camino de vuelta. Hazlo antes de desinstalar la app:
 Android borra con ella sus juegos y sus partidas.
 
+**Partidas en la nube.** Con [RecompLauncher](https://recomplauncher.com) en el mismo aparato, sus partidas en la nube funcionan sin
+configurar nada: la app lleva la «puerta de partidas» de RecompLauncher, que deja solo a RecompLauncher (comprueba su nombre y su
+firma) copiar las partidas de los seis juegos, y nada más, mientras no hay ningún juego abierto.
+
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
 menús se pueden tocar: el primer toque elige y el segundo acepta.
 
@@ -68,14 +72,16 @@ Los juegos siguen el idioma del aparato, entre los doce que tienen. La app está
 ## Problemas conocidos
 
 - Probado en un solo aparato. Se agradecen avisos de otros, sobre todo de los que no llevan gráficos Adreno.
-- Sin logros ni partidas en la nube de Steam: los juegos funcionan como en un PC sin Steam.
+- Sin logros ni Steam Cloud: los juegos funcionan como en un PC sin Steam. Las partidas en la nube de RecompLauncher sí funcionan.
 - La lista de partidas puede mostrar la fecha de hoy en una partida guardada en un PC con otra configuración regional. Los juegos leen
   esa fecha en el formato de la región actual. La partida está bien.
 
 ## Más
 
 Cómo compilarla, cómo funciona por dentro y los créditos están en el [README en inglés](README.md#building). El código de este proyecto
-tiene licencia MIT ([`LICENSE`](LICENSE)); no cubre nada de Square Enix. Sale de
+tiene licencia MIT ([`LICENSE`](LICENSE)); no cubre nada de Square Enix. La app lleva además, sin cambios, la puerta de partidas
+de RecompLauncher (`RecompSaveDoor.java`, de elripalda), con licencia GNU GPL 3.0; por ese archivo, el APK entero se reparte bajo la
+GPL 3.0, y todo su código está en este repositorio. Sale de
 **[No, I'm not a Human for Android](https://github.com/zwaetschge/no-im-not-a-human-android)**, de zwaetschge.
 
 Para avisar de un problema, abre un [aviso aquí](https://github.com/ElKiro1311/ffpr-recompiled/issues), en español o en inglés: di qué

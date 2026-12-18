@@ -4,6 +4,11 @@ This repository holds the code of the app, its runtime and its translator, under
 [No, I'm not a Human for Android](https://github.com/zwaetschge/no-im-not-a-human-android), © 2026 zwaetschge, MIT. The files of `runtime/include/` (the state of the
 processor and C++ exceptions) come from [pcrecomp](https://github.com/sp00nznet/pcrecomp), © 2026 sp00nz, MIT.
 
+`android/app/src/main/java/com/recomplauncher/savedoor/RecompSaveDoor.java` is RecompLauncher's save door, copied unchanged
+from [RecompLauncher](https://github.com/elripalda/RecompLauncher) by elripalda. It is under the GNU GPL 3.0 (the `LICENSE` next to
+it). Because the app includes it, the APK as a whole is distributed under the GPL 3.0; the rest of the code keeps the MIT licence,
+which the GPL 3.0 allows, and the whole source is in this repository.
+
 The build downloads these projects and links them into the app. Their full licences are in the app ("About and licences") and
 in `android/app/src/main/assets/licenses.txt`, which `tools/licenses.py` writes.
 
