@@ -1,6 +1,7 @@
 package org.ffpr.android;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -18,6 +19,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -50,6 +52,7 @@ public class Launcher extends Activity {
     static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_DECK = "second_screen", PREF_LAST = "last";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
+    private static final int SIDE = 32;     // dp left free at each side of the list
     private static final int FG = Color.rgb(230, 232, 238), DIM = Color.rgb(150, 160, 180), ACCENT = Color.rgb(120, 190, 255), BG = Color.rgb(12, 16, 28);
 
     private LinearLayout gamesCol;
@@ -113,7 +116,7 @@ public class Launcher extends Activity {
         Games.root(this).mkdirs();
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(32), dp(20), dp(32), dp(20));
+        col.setPadding(dp(SIDE), dp(20), dp(SIDE), dp(20));
         TextView title = text(getString(R.string.app_name), 28, FG, 0);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(title);
@@ -163,7 +166,36 @@ public class Launcher extends Activity {
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); playFrom(i); }
-    @Override protected void onResume() { super.onResume(); if (gamesCol != null && importer == null) refresh(); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (gamesCol == null || importer != null || isFinishing()) return;
+        refresh();
+        sayFailure();
+    }
+
+    @Override protected void onDestroy() {
+        if (notice != null) notice.dismiss();       // (not closed by the player: it is said again)
+        super.onDestroy();
+    }
+
+    private AlertDialog notice;
+
+    /** The last game did not get to its first image: why, once. Not while it is still running in this process. It counts as said
+     *  when the player closes the notice, so it comes back if Android rebuilds the list under it. */
+    private void sayFailure() {
+        if (GameActivity.running != null || notice != null && notice.isShowing()) return;
+        String game = prefs().getString(PREF_LAST, "");
+        Failure f = Failure.unsaid(this, game);
+        if (f == null) return;
+        notice = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(f.title(this))
+                .setMessage(f.message(this))
+                .setPositiveButton(R.string.btn_export_log, (d, w) -> { Failure.told(this, game); exportLog(); })
+                .setNegativeButton(R.string.btn_close, (d, w) -> Failure.told(this, game))
+                .setOnCancelListener(d -> Failure.told(this, game))
+                .show();
+        notice.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
+    }
 
     /** A front end asked for a game: leaving it goes back there, not to this list. */
     private boolean playFrom(Intent i) {
@@ -192,6 +224,8 @@ public class Launcher extends Activity {
         shown = now.toString();
         String last = prefs().getString(PREF_LAST, "");
         gamesCol.removeAllViews();
+        int room = dp(getResources().getConfiguration().screenWidthDp - 2 * SIDE);
+        boolean under = false;
         for (Games.Game g : gs) {
             Button b = new Button(this);
             b.setText(g.name); b.setAllCaps(false); b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
@@ -205,11 +239,29 @@ public class Launcher extends Activity {
             LinearLayout r = new LinearLayout(this);
             r.setBaselineAligned(false);
             r.addView(b, new LinearLayout.LayoutParams(0, dp(56), 1f));
-            r.addView(button(R.string.btn_shortcut, v -> pin(g)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)));
+            Button shortcut = button(R.string.btn_shortcut, v -> pin(g));
+            r.addView(shortcut, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)));
             gamesCol.addView(r);
             if (g.name.equals(last) || gamesCol.getChildCount() == 1) b.requestFocus();
+            b.measure(0, 0);        // (unbounded: the width of each with its text on one line)
+            shortcut.measure(0, 0);
+            under |= b.getMeasuredWidth() + shortcut.getMeasuredWidth() > room;
         }
+        // one name without room (a narrow upright phone, large text) and every row does the same
+        if (under) for (int i = 0; i < gamesCol.getChildCount(); i++) shortcutUnder((LinearLayout) gamesCol.getChildAt(i));
         status.setText(gs.isEmpty() ? getString(R.string.status_no_games) : "");
+    }
+
+    /** The shortcut under its game instead of beside it; the game takes the whole width and grows if its name needs two lines. */
+    private void shortcutUnder(LinearLayout r) {
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setPadding(0, 0, 0, dp(12));      // (each shortcut reads as the one of the game above it)
+        Button game = (Button) r.getChildAt(0);
+        game.setMinHeight(dp(56));
+        game.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams end = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        end.gravity = Gravity.END;
+        r.getChildAt(1).setLayoutParams(end);
     }
 
     private void refreshDrivers() {
@@ -254,8 +306,10 @@ public class Launcher extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append("APK ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE).append(")\n");
         sb.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ").append(Build.VERSION.RELEASE).append('\n');
-        sb.append("Driver: ").append(VulkanDriverManager.describeActive(this, VulkanDriverManager.load(this, PREFS))).append('\n');
         String last = prefs().getString(PREF_LAST, "");
+        Failure failure = Failure.last(this, last);
+        if (failure != null) sb.append(failure.forLog());
+        sb.append("Driver: ").append(VulkanDriverManager.describeActive(this, VulkanDriverManager.load(this, PREFS))).append('\n');
         sb.append("Game: ").append(last).append("\n\n");
         try (RandomAccessFile f = new RandomAccessFile(new File(Games.userDir(this, last), "runtime.log"), "r")) {
             long from = Math.max(0, f.length() - (4L << 20));

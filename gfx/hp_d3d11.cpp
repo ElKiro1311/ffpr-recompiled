@@ -27,7 +27,13 @@ void* hp_wsi_window_handle(void);
 void hp_wsi_present_begin(void);
 void hp_wsi_present_end(void);
 void w64_sem_release(uint64_t h);
+void w64_failure_facts(const char* facts);
+void w64_failure_device(int failed);
+void w64_failure_presented(void);
 }
+
+// DXVK cannot give a device and says why (gfx/dxvk/hp_why.h).
+extern "C" void hp_dxvk_failure(const char* facts) { w64_failure_facts(facts); }
 
 extern "C" HRESULT WINAPI D3D11CreateDevice(IDXGIAdapter*, D3D_DRIVER_TYPE, HMODULE, UINT,
     const D3D_FEATURE_LEVEL*, UINT, UINT, ID3D11Device**, D3D_FEATURE_LEVEL*, ID3D11DeviceContext**);
@@ -538,6 +544,7 @@ extern "C" int32_t hp_d3d11_create_device(void* adapter, uint32_t driver, uint32
                                    static_cast<const D3D_FEATURE_LEVEL*>(levels), nlevels, sdk,
                                    reinterpret_cast<ID3D11Device**>(device), static_cast<D3D_FEATURE_LEVEL*>(level),
                                    reinterpret_cast<ID3D11DeviceContext**>(context));
+    w64_failure_device(FAILED(hr));
     unsigned fl = 0;
     if (device && *device) fl = static_cast<ID3D11Device*>(*device)->GetFeatureLevel(), remember_adapter(static_cast<ID3D11Device*>(*device));
     w64_log("[d3d11] D3D11CreateDevice(adapter %p, driver %u, flags %#x, %u levels) -> %#x, feature level %#x",
@@ -547,6 +554,7 @@ extern "C" int32_t hp_d3d11_create_device(void* adapter, uint32_t driver, uint32
 
 extern "C" int32_t hp_dxgi_create_factory(uint32_t flags, const void* riid, void** out) {
     HRESULT hr = CreateDXGIFactory1(*static_cast<const IID*>(riid), out);
+    if (FAILED(hr)) w64_failure_device(1);
     w64_log("[dxgi] CreateDXGIFactory(flags %#x) -> %#x %p", flags, unsigned(hr), out ? *out : nullptr);
     return hr;
 }
@@ -607,6 +615,7 @@ extern "C" int32_t hp_native_present(int kind, void* self, uint64_t fn, uint32_t
     else
         hr = reinterpret_cast<HRESULT (*)(void*, UINT, UINT)>(fn)(self, sync, flags);
     hp_wsi_present_end();
+    if (hr == S_OK && !(flags & DXGI_PRESENT_TEST)) w64_failure_presented();
     uint64_t pt1 = st ? mono_us() : 0;
     static unsigned long n, bad;
     n++;

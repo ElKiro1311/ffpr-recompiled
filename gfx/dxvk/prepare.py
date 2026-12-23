@@ -235,6 +235,148 @@ replace(AD, "    this->queryDeviceFeatures();\n    if (!env::getEnvVar(\"HP_DXVK
         "    }\n"
         "    this->queryDeviceFeatures();\n    if (!env::getEnvVar(\"HP_DXVK_ADRENO_SIM\").empty()) {")
 
+# ---- Why there is no device (hp_why.h) ----------------------------------------------------------
+# A phone whose GPU lacks something DXVK needs showed a black screen and went back to the list without a word. Where DXVK
+# decides that it cannot, it says why now; the app shows it. Nothing that DXVK requires is changed.
+for path, after in (("src/dxvk/dxvk_extensions.cpp", '#include "dxvk_extensions.h"\n'),
+                    ("src/dxvk/dxvk_adapter.cpp", '#include "dxvk_instance.h"\n'),
+                    ("src/dxvk/dxvk_instance.cpp", '#include "dxvk_platform_exts.h"\n'),
+                    ("src/d3d11/d3d11_main.cpp", '#include "d3d11_interop.h"\n')):
+    replace(path, after, after + '#include "hp_why.h"\n')
+
+# HP_DXVK_LACKS takes extensions away where they are listed; the features go in DxvkAdapter::hpLack below.
+EX = "src/dxvk/dxvk_extensions.cpp"
+LISTED = "set.m_names.insert({ entries[i].extensionName, entries[i].specVersion });"
+if (args.output / EX).read_text().count(LISTED) != 2:
+    raise SystemExit("Patch mismatch: %s: %s" % (EX, LISTED))
+replace(EX, LISTED, "if (!hpLacks(entries[i].extensionName)) " + LISTED, 0)
+
+# The lists come from DXVK's own text: every term of checkFeatureSupport, and the extensions that createDevice asks for.
+adapter = (args.output / AD).read_text()
+check = re.search(r"  bool DxvkAdapter::checkFeatureSupport\(const DxvkDeviceFeatures& required\) const \{\n"
+                  r"    return (.*?);\n  \}\n", adapter, re.S)
+TERM = r"\(m_deviceFeatures\.([\w.]+)\s*\|\|\s*!required\.([\w.]+)\)"
+terms = re.findall(TERM, check.group(1)) if check else []
+if not terms or re.sub(TERM, "", check.group(1)).replace("&&", "").strip() or any(a != b for a, b in terms):
+    raise SystemExit("Patch mismatch: %s: checkFeatureSupport" % AD)
+extensions = re.search(r"    std::array<DxvkExt\*, \d+> devExtensionList = \{\{.*?\}\};\n", adapter, re.S)
+if not extensions:
+    raise SystemExit("Patch mismatch: %s: devExtensionList" % AD)
+
+replace(AD, check.group(0),
+        "  bool DxvkAdapter::checkFeatureSupport(const DxvkDeviceFeatures& required) const {\n"
+        "    return this->hpMissingFeatures(required).empty();\n"
+        "  }\n\n\n"
+        "  std::string DxvkAdapter::hpMissingFeatures(const DxvkDeviceFeatures& required) const {\n"
+        "    std::string missing;\n"
+        "    auto need = [&missing] (VkBool32 has, VkBool32 wanted, const char* name) {\n"
+        "      if (!has && wanted) missing += hpFact(\"feature\", name);\n"
+        "    };\n"
+        + "".join('    need(m_deviceFeatures.%s, required.%s, "%s");\n' % (m, m, m.rsplit(".", 1)[1]) for m, _ in terms) +
+        "    return missing;\n"
+        "  }\n\n\n"
+        "  std::string DxvkAdapter::hpMissingExtensions() const {\n"
+        "    DxvkDeviceExtensions devExtensions;\n\n"
+        + extensions.group(0) +
+        "\n    std::string missing;\n"
+        "    for (DxvkExt* ext : devExtensionList) {\n"
+        "      if (ext->mode() == DxvkExtMode::Required && !m_deviceExtensions.supports(ext->name()))\n"
+        "        missing += hpFact(\"extension\", ext->name());\n"
+        "    }\n"
+        "    return missing;\n"
+        "  }\n\n\n"
+        "  std::string DxvkAdapter::hpDescribe() const {\n"
+        "    const auto& p = m_deviceInfo.core.properties;\n"
+        "    const auto& d = m_deviceInfo.khrDeviceDriverProperties;\n"
+        "    std::string driver = d.driverName[0] ? str::format(d.driverName, \" \", d.driverInfo) : hpVersion(p.driverVersion);\n"
+        "    return hpFact(\"gpu\", p.deviceName) + hpFact(\"driver\", driver) + hpFact(\"vulkan\", hpVersion(p.apiVersion));\n"
+        "  }\n\n\n"
+        "  void DxvkAdapter::hpLack() {\n"
+        "    auto lack = [] (VkBool32& has, const char* name) {\n"
+        "      if (has && hpLacks(name)) {\n"
+        "        has = VK_FALSE;\n"
+        "        Logger::warn(str::format(\"HP_DXVK_LACKS: without \", name));\n"
+        "      }\n"
+        "    };\n"
+        + "".join('    lack(m_deviceFeatures.%s, "%s");\n' % (m, m.rsplit(".", 1)[1]) for m, _ in terms) +
+        "  }\n")
+replace(AD, "    this->queryDeviceQueues();\n", "    this->hpLack();\n    this->queryDeviceQueues();\n")
+replace(AD, "          extensionsEnabled))\n      throw DxvkError(\"DxvkAdapter: Failed to create device\");\n",
+        "          extensionsEnabled)) {\n"
+        "      hpFailure(this->hpDescribe() + this->hpMissingFeatures(enabledFeatures) + this->hpMissingExtensions());\n"
+        "      throw DxvkError(\"DxvkAdapter: Failed to create device\");\n"
+        "    }\n")
+replace(AD, "    if (vr != VK_SUCCESS)\n      throw DxvkError(\"DxvkAdapter: Failed to create device\");\n",
+        "    if (vr != VK_SUCCESS) {\n"
+        "      hpFailure(this->hpDescribe() + this->hpMissingFeatures(enabledFeatures)\n"
+        "        + hpFact(\"error\", str::format(\"vkCreateDevice: \", vr)));\n"
+        "      throw DxvkError(\"DxvkAdapter: Failed to create device\");\n"
+        "    }\n")
+
+AH = "src/dxvk/dxvk_adapter.h"
+decl = re.search(r"    bool checkFeatureSupport\(\s*const DxvkDeviceFeatures&\s+required\) const;\n", (args.output / AH).read_text())
+if not decl:
+    raise SystemExit("Patch mismatch: %s: checkFeatureSupport" % AH)
+replace(AH, decl.group(0), decl.group(0) +
+        "\n    /** hp: what this device lacks of what is required, as lines \"feature=name\" (hp_why.h) */\n"
+        "    std::string hpMissingFeatures(const DxvkDeviceFeatures& required) const;\n"
+        "    std::string hpMissingExtensions() const;\n"
+        "    std::string hpDescribe() const;\n"
+        "    void hpLack();\n")
+
+# No feature level: what the lowest one that the game asked for lacks.
+replace("src/d3d11/d3d11_main.cpp", "    if (flId == FeatureLevels) {\n",
+        "    if (flId == FeatureLevels) {\n"
+        "      const D3D_FEATURE_LEVEL lowest = *std::min_element(pFeatureLevels, pFeatureLevels + FeatureLevels);\n"
+        "      const std::string missing = dxvkAdapter->hpMissingFeatures(D3D11Device::GetDeviceFeatures(dxvkAdapter, lowest))\n"
+        "        + dxvkAdapter->hpMissingExtensions();\n"
+        "      hpFailure(dxvkAdapter->hpDescribe()\n"
+        "        + (missing.empty() ? hpFact(\"error\", str::format(\"no feature level from \", lowest)) : missing));\n")
+
+# No instance: the required extensions that the loader does not have, and the error. No adapter: say so.
+IN = "src/dxvk/dxvk_instance.cpp"
+replace(IN, "    if (!extensionsAvailable.enableExtensions(\n",
+        "    auto hpWhy = [&] (const std::string& error) {\n"
+        "      std::string facts;\n"
+        "      auto need = [&] (const char* name) {\n"
+        "        const std::string fact = hpFact(\"extension\", name);\n"
+        "        if (!extensionsAvailable.supports(name) && facts.find(fact) == std::string::npos)\n"
+        "          facts += fact;\n"
+        "      };\n"
+        "      for (DxvkExt* ext : insExtensionList) {\n"
+        "        if (ext->mode() == DxvkExtMode::Required)\n"
+        "          need(ext->name());\n"
+        "      }\n"
+        "      for (const auto& provider : m_extProviders) {\n"
+        "        DxvkNameSet wanted = provider->getInstanceExtensions();\n"
+        "        DxvkNameList names = wanted.toNameList();\n"
+        "        for (uint32_t i = 0; i < names.count(); i++)\n"
+        "          need(names.name(i));\n"
+        "      }\n"
+        "      hpFailure(facts + hpFact(\"error\", error));\n"
+        "    };\n\n"
+        "    if (!extensionsAvailable.enableExtensions(\n")
+replace(IN, "          extensionsEnabled))\n      throw DxvkError(\"DxvkInstance: Failed to create instance\");\n",
+        "          extensionsEnabled)) {\n"
+        "      hpWhy(\"a required instance extension is missing\");\n"
+        "      throw DxvkError(\"DxvkInstance: Failed to create instance\");\n"
+        "    }\n")
+replace(IN, "    if (status != VK_SUCCESS)\n      throw DxvkError(\"DxvkInstance::createInstance: Failed to create Vulkan 1.1 instance\");\n",
+        "    if (status != VK_SUCCESS) {\n"
+        "      hpWhy(str::format(\"vkCreateInstance: \", status));\n"
+        "      throw DxvkError(\"DxvkInstance::createInstance: Failed to create Vulkan 1.1 instance\");\n"
+        "    }\n")
+replace(IN, "    if (result.size() == 0) {\n",
+        "    if (result.size() == 0) {\n"
+        "      std::string facts = \"nogpu=1\\n\";\n"
+        "      if (!deviceProperties.empty()) {\n"
+        "        const auto& p = deviceProperties[0];\n"
+        "        facts += hpFact(\"gpu\", p.deviceName) + hpFact(\"vulkan\", hpVersion(p.apiVersion));\n"
+        "        if (p.apiVersion < VK_MAKE_VERSION(1, 1, 0))     // what DxvkDeviceFilter skips\n"
+        "          facts += hpFact(\"feature\", \"Vulkan 1.1\");\n"
+        "      }\n"
+        "      hpFailure(facts);\n")
+
 # ---- free empty memory chunks ----------------------------------------------------------------
 # DXVK 1.9 never returns a 128 MB chunk to the driver once allocated, so loading peaks (staging
 # buffers for texture uploads) stay resident: House Party's menu held 2.8 GB of GPU memory for

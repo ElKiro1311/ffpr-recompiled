@@ -64,6 +64,7 @@ static void MessageBoxW_(CPU *c)
 {
     char *t = A(1) ? w16_to_utf8(AW(1), -1) : strdup(""), *h = A(2) ? w16_to_utf8(AW(2), -1) : strdup("");
     w64_log("[msgbox] %s: %s", h, t);
+    w64_failure_msgbox(h, t);
     free(t); free(h);
     RET(1);                                                       /* IDOK */
 }

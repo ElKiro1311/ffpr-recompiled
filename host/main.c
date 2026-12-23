@@ -35,6 +35,7 @@ void w64_jit_dump_cpu(void);
 void w64_shutdown(int code)
 {
     w64_log("[host] exit %d", code);
+    w64_failure_closed();
     fflush(stderr);
     _exit(code);
 }
@@ -106,6 +107,7 @@ int main(int argc, char **argv)
     { extern int g_eh_trace; if (getenv("W64_EH_TRACE")) g_eh_trace = 1; }
     if (chdir(w64_gamedir)) {}
     w64_log("[host] game %s, user %s", w64_gamedir, w64_userdir);
+    w64_failure_start(0);
 
     static uint8_t altstack[1 << 16];
     stack_t ss = { .ss_sp = altstack, .ss_size = sizeof altstack };

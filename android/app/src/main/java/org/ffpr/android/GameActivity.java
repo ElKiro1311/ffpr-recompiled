@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.hardware.input.InputManager;
 import android.os.Bundle;
+import android.os.Process;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Display;
@@ -164,14 +165,26 @@ public class GameActivity extends SDLActivity {
     /** The panel of the second screen, if the player wants it. */
     private Deck deck;
 
+    private volatile boolean inFront;
+
     @Override protected void onResume() {
         super.onResume();
+        inFront = true;
         if (deck != null) deck.resume();
     }
 
     @Override protected void onPause() {
+        inFront = false;
         if (deck != null) deck.pause();
         super.onPause();
+    }
+
+    /** Called by android_main.c when the game has failed, just before the process ends. A game opened from the list has the list
+     *  under it; one opened by a shortcut or a front end has nothing, so the list is brought up to say what happened. */
+    void gameFailed() {
+        if (!inFront || !isTaskRoot()) return;
+        startActivity(new Intent(this, RestartActivity.class).putExtra(RestartActivity.EXTRA_PID, Process.myPid())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
     }
 
     @Override protected void onDestroy() {

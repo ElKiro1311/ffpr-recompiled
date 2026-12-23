@@ -29,6 +29,7 @@ static void quiet0(CPU *c)
 static void MessageBoxA_(CPU *c)
 {
     w64_log("[msgbox] %s: %s", A(2) ? AS(2) : "", A(1) ? AS(1) : "");
+    w64_failure_msgbox(A(2) ? AS(2) : "", A(1) ? AS(1) : "");
     RET(1);   /* IDOK */
 }
 static void SHGetFolderPathW_(CPU *c)

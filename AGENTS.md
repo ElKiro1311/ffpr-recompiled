@@ -24,6 +24,7 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/core.c` | Calls between the guest and the host, exceptions, crash reports |
 | `runtime/src/k32_*.c`, `win_*.c`, `user32.c` | Windows: files, threads, waits, memory, windows, messages |
 | `runtime/src/wasapi.c`, `xinput.c`, `ime.c`, `steam.c` | Sound, gamepads, text box, Steam that says it is not there |
+| `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the list |
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
 | `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |
 | `gfx/hp_d3d11.cpp`, `gfx/dxvk/` | Direct3D entry points, and the changes to DXVK |
@@ -70,6 +71,7 @@ The program and the app read settings from the environment. On Android they come
 | `W64_INPUT`, `W64_CTL=<file>` | Orders for the keyboard, mouse and gamepad: at the start, or added to a file while it runs |
 | `W64_RENDER_SIZE`, `W64_LANG`, `W64_CPUS` | Resolution, language, processors that the game sees |
 | `W64_AHEAD=0` | Does not translate ahead |
+| `HP_DXVK_LACKS=<feature or extension>,…` | DXVK sees a graphics chip without them (`tools/test_failure.sh`) |
 | `W64_JIT_ORDER`, `NINAH_JIT_VERBOSE` | Memory order, messages of the translator |
 
 Orders: `click:x:y`, `key:vk`, `pad:buttons[:frames]`, `hold:buttons:ms`, `stick:x:y[:ms]`, `text:abc`, `wait:ms`, separated by `;`. The

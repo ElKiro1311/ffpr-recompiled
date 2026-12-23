@@ -121,6 +121,17 @@ void w64_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void w64_fatal(CPU *c, const char *fmt, ...) __attribute__((format(printf, 2, 3), noreturn));
 void w64_backtrace(CPU *c);
 
+/* ---- a game that does not get to its first image (failure.c) ---- */
+void w64_failure_start(int custom_driver);
+void w64_failure_gpu_name(const char *name);
+void w64_failure_facts(const char *facts);      /* lines "name=value" */
+void w64_failure_device(int failed);
+void w64_failure_msgbox(const char *title, const char *text);
+void w64_failure_presented(void);
+void w64_failure_away(int away);
+void w64_failure_closed(void);
+extern void (*w64_failure_show)(void);        /* called when there is something to tell the player */
+
 /* ---- strings ---- */
 size_t w16len(const uint16_t *s);
 char  *w16_to_utf8(const uint16_t *s, int len);               /* malloc'd; len<0 = NUL-terminated */

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1-alpha (2026-12-22)
+
+- The list of games no longer cuts off their names on a narrow upright screen: where a name does not fit beside **Create
+  shortcut**, that button goes under the game.
+- A game that cannot start on your device no longer drops you back to the list without a word: the list says why (your
+  graphics chip and what it lacks, or that the game closed before showing anything), with a button to export the log.
+
 ## 0.4.0-alpha (2026-12-18)
 
 - **Cloud saves with [RecompLauncher](https://recomplauncher.com)**, with nothing to set up: the app has RecompLauncher's save door,

@@ -26,6 +26,11 @@ public class PlayActivity extends Activity {
             Toast.makeText(getApplicationContext(), getString(R.string.err_not_installed, key), Toast.LENGTH_LONG).show();
             startActivity(new Intent(this, Launcher.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             finish();
+        } else if (open == null && Failure.waiting(this, g.name)) {
+            // It failed the last time and the player has not been told (the process died with no list to go back to): first that.
+            getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).edit().putString(Launcher.PREF_LAST, g.name).apply();
+            startActivity(new Intent(this, Launcher.class).addFlags(NEW_TASK));
+            finish();
         } else if (open == null || open.equals(g.name)) {
             // (a game that is open comes back as it was; without one, whatever was left of an old task goes away)
             startActivity(GameActivity.intent(this, g).addFlags(open == null ? NEW_TASK : Intent.FLAG_ACTIVITY_NEW_TASK));

@@ -32,5 +32,6 @@ endif()
 target_include_directories(hp_dxvk PUBLIC "${DXVK_SOURCE}" "${DXVK_SOURCE}/include" "${S}/util"
   "${DXVK_SOURCE}/include/native" "${DXVK_SOURCE}/include/native/windows"
   "${DXVK_SOURCE}/include/native/directx" "${DXVK_SOURCE}/generated")
+target_include_directories(hp_dxvk PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")    # hp_why.h
 target_compile_options(hp_dxvk PRIVATE -O2 -w -fvisibility=hidden)
 set_property(TARGET hp_dxvk PROPERTY POSITION_INDEPENDENT_CODE ON)

@@ -78,6 +78,7 @@ void w64_fatal(CPU *c, const char *fmt, ...)
     w64_log("FATAL: %s", buf);
     w64_backtrace(c);
     fflush(stderr);
+    w64_failure_closed();
     _exit(3);
 }
 

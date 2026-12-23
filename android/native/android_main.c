@@ -38,10 +38,17 @@ unsigned long hp_present_count(void);
 void w64_xinput_set(int idx, int connected, uint16_t buttons, uint8_t lt, uint8_t rt,
                     int16_t lx, int16_t ly, int16_t rx, int16_t ry);
 
-void w64_shutdown(int code)
+static void leave(int code)
 {
     w64_log("[android] exit %d", code);
     _exit(code);
+}
+
+/* The game ends by itself (ExitProcess, or something failed). Before its first image the list says why (failure.c). */
+void w64_shutdown(int code)
+{
+    w64_failure_closed();
+    leave(code);
 }
 
 void *w64_read_asset(const char *name, size_t *size)
@@ -113,12 +120,14 @@ static bool SDLCALL app_lifecycle_watch(void *userdata, SDL_Event *e)
 {
     (void)userdata;
     if (e->type == SDL_EVENT_WILL_ENTER_BACKGROUND) {
+        w64_failure_away(1);
         w64_user32_post_input(WM_ACTIVATEAPP, 0, 0);
         hp_wsi_pause(1, 2000);
         hp_wsi_set_window(NULL);
         if (hp_dxvk_save_pipeline_cache) hp_dxvk_save_pipeline_cache();
         w64_log("[android] paused (surface detached)");
     } else if (e->type == SDL_EVENT_DID_ENTER_FOREGROUND) {
+        w64_failure_away(0);
         attach_surface();
         hp_wsi_pause(0, 0);
         w64_user32_post_input(WM_ACTIVATEAPP, 1, 0);
@@ -337,6 +346,20 @@ static void text_input_java(int on)
     (*env)->DeleteLocalRef(env, cls);
     (*env)->DeleteLocalRef(env, act);
 }
+/* The game has failed. One opened by a shortcut or a front end has no list under it to go back to: GameActivity brings it.
+ * Called on whichever thread ends the game, usually one of the game's own: SDL_GetAndroidJNIEnv attaches it to Java. */
+static void game_failed(void)
+{
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    jobject act = SDL_GetAndroidActivity();
+    if (!env || !act) return;
+    jclass cls = (*env)->GetObjectClass(env, act);
+    jmethodID m = (*env)->GetMethodID(env, cls, "gameFailed", "()V");
+    if (m) (*env)->CallVoidMethod(env, act, m);
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    (*env)->DeleteLocalRef(env, cls);
+    (*env)->DeleteLocalRef(env, act);
+}
 typedef struct { int n; uint16_t s[]; } text_t;
 static void *text_thread(void *arg)
 {
@@ -456,14 +479,18 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
     if (getenv("W64_TRACE")) w64_trace = atoi(getenv("W64_TRACE"));
     { extern int g_eh_trace; if (getenv("W64_EH_TRACE")) g_eh_trace = 1; }
     if (chdir(w64_gamedir)) {}
+    const char *mode = getenv("NINAH_VK_DRIVER");
+    w64_failure_show = game_failed;
+    w64_failure_start(mode && !strcmp(mode, "custom"));     /* (before the driver: loading one can end the game) */
     ninah_vk_load_driver();
     w64_log("[android] %s | GPU: %s", ninah_vk_driver_summary(), ninah_vk_gpu_summary());
+    if (strcmp(ninah_vk_gpu_summary(), "unknown")) w64_failure_gpu_name(ninah_vk_gpu_summary());
 
     w64_open_url = open_url;
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) { w64_log("[android] SDL_Init: %s", SDL_GetError()); return 1; }
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) { w64_log("[android] SDL_Init: %s", SDL_GetError()); w64_shutdown(1); }
     g_win = SDL_CreateWindow("FFPR Recomp", 0, 0, SDL_WINDOW_FULLSCREEN);
-    if (!g_win) { w64_log("[android] SDL_CreateWindow: %s", SDL_GetError()); return 1; }
+    if (!g_win) { w64_log("[android] SDL_CreateWindow: %s", SDL_GetError()); w64_shutdown(1); }
     SDL_GetWindowSizeInPixels(g_win, &g_sw, &g_sh);
     const char *rs = getenv("W64_RENDER_SIZE");
     if (rs) sscanf(rs, "%dx%d", &g_sw, &g_sh);
@@ -490,7 +517,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
     pthread_attr_init(&at);
     pthread_attr_setstacksize(&at, 512u << 20);
     pthread_t th;
-    if (pthread_create(&th, &at, game_thread, NULL)) { w64_log("[android] pthread_create failed"); return 1; }
+    if (pthread_create(&th, &at, game_thread, NULL)) { w64_log("[android] pthread_create failed"); w64_shutdown(1); }
 
     for (;;) {
         SDL_Event e;
@@ -518,8 +545,9 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
             }
             break;
         case SDL_EVENT_TERMINATING:
-        case SDL_EVENT_QUIT:
-            w64_shutdown(0);
+        case SDL_EVENT_QUIT:            /* the player or Android, not the game: nothing to explain */
+            w64_failure_away(1);
+            leave(0);
             break;
         default:
             if (e.type == g_text_event) text_input_java(e.user.code);

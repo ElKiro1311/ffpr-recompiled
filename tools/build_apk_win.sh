@@ -2,12 +2,14 @@
 # Package the APK with the tools of the SDK: aapt2, javac, d8, zipalign, apksigner. Run tools/build_android_win.sh first.
 #   tools/build_apk_win.sh [output.apk]
 # env (tools/local.env): ANDROID_SDK, JAVA_HOME, APK_WORK (scratch folder), KEYSTORE, KEYSTORE_PASSWORD, KEY_ALIAS
+# VERSION_CODE, if set, wins over the versionCode of android/version.properties: a test APK with the code of the last
+# release lets a device go back to that release.
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd -W 2>/dev/null || pwd); cd "$ROOT"
 [ -f tools/local.env ] && . tools/local.env
 BT=$ANDROID_SDK/build-tools/${BUILD_TOOLS:-36.1.0}; AJ=$ANDROID_SDK/platforms/${PLATFORM:-android-36}/android.jar
 W=${APK_WORK:-$ROOT/build/apk}; S=android/app/src/main; PKG=org.ffpr.android
-VC=$(sed -n 's/^versionCode=//p' android/version.properties); VN=$(sed -n 's/^versionName=//p' android/version.properties)
+VC=${VERSION_CODE:-$(sed -n 's/^versionCode=//p' android/version.properties)}; VN=$(sed -n 's/^versionName=//p' android/version.properties)
 OUT=${1:-$ROOT/out/FFPR-Recomp-$VN.apk}
 rm -rf "$W"; mkdir -p "$W/gen/org/ffpr/android" "$W/classes" "$W/apk/lib" "$(dirname "$OUT")"
 cat > "$W/gen/org/ffpr/android/BuildConfig.java" <<EOF
