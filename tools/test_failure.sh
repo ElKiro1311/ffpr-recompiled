@@ -2,12 +2,14 @@
 # What the app is told when a game cannot make its Direct3D device (runtime/src/failure.c, gfx/dxvk/hp_why.h), with the Linux
 # program (tools/build_host_lazy.sh) and the software GPU of Mesa. Inside the build image:
 #   tools/test_failure.sh <game dir> [work dir]
-# Four cases, each with a new user folder <work dir>/aviso-<case>:
+# Five cases, each with a new user folder <work dir>/aviso-<case>:
 #   works       nothing is taken away: the game shows its first image and leaves no file of a failure
-#   features    two features are taken away: the file names those two and nothing else
+#   features    two still-required features are taken away: the file names those two and nothing else
 #   extension   a required extension is taken away: the file names it
 #   nogpu       no graphics chip at all: the file says so
-# Exit 0 only if the four come out right. env: BIN (the program), LIMIT (seconds for each case, default 300)
+#   powervr     textureCompressionBC and fillModeNonSolid are taken away (a PowerVR GPU):
+#               DXVK no longer requires either, so the game opens like "works"
+# Exit 0 only if the five come out right. env: BIN (the program), LIMIT (seconds for each case, default 300)
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 GAME=${1:?usage: tools/test_failure.sh <game dir> [work dir]}
@@ -71,9 +73,9 @@ refused() {
 
 echo "== features"
 ok=1
-start features HP_DXVK_LACKS=geometryShader,textureCompressionBC
+start features HP_DXVK_LACKS=geometryShader,depthClamp
 refused
-is features "$(values feature)" "geometryShader textureCompressionBC"
+is features "$(values feature)" "depthClamp geometryShader"
 is extensions "$(values extension)" ""
 is "graphics chip named" "$([ -n "$(values gpu)" ] && echo yes || echo no)" yes
 is "driver named" "$([ -n "$(values driver)" ] && echo yes || echo no)" yes
@@ -88,6 +90,18 @@ is features "$(values feature)" ""
 is extensions "$(values extension)" VK_KHR_swapchain
 result extension
 
+echo "== powervr"
+ok=1
+start powervr HP_DXVK_LACKS=textureCompressionBC,fillModeNonSolid
+while kill -0 $pid 2>/dev/null && ! grep -a -q '^\[failure\] first image' "$log"; do sleep 1; done
+sleep 5
+is "still running after its first image" "$(kill -0 $pid 2>/dev/null && echo yes || echo no)" yes
+kill $pid 2>/dev/null; wait $pid 2>/dev/null
+is "first image" "$(grep -a -c '^\[failure\] first image' "$log")" 1
+is "file of a failure" "$(ls "$u" | grep -c '^failure')" 0
+is "reasons in the log" "$(grep -a -c '^\[failure\] [a-z]*=' "$log")" 0
+show 8; result powervr
+
 echo "== nogpu"
 ok=1
 start nogpu DXVK_FILTER_DEVICE_NAME=no-such-graphics-chip
@@ -97,5 +111,5 @@ is features "$(values feature)" ""
 is extensions "$(values extension)" ""
 result nogpu
 
-[ $failed = 0 ] && echo "the four cases pass"
+[ $failed = 0 ] && echo "the five cases pass"
 exit $failed

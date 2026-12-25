@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.2-alpha (2026-12-25)
+
+- **PowerVR graphics chips** (Pixel 10, moto g66j): the games should now open. The app required the compressed textures of
+  the PC games, which these chips cannot read. It no longer does: there the textures are kept uncompressed, so they take more
+  memory; the opera of *Final Fantasy VI* is what asks for the most. **Nobody has tried it on a real PowerVR chip yet**: if
+  you have one, please [tell us how it goes](https://github.com/ElKiro1311/ffpr-recompiled/issues).
+- **Old copies of a game**: with a copy older than the version the app needs (1.2.0; 1.2.1 for VI), the app now says so: when
+  you add it, in the list, when you tap it there and, if it closes as it starts, first in the notice. You can still add it and
+  open it, but a copy from before 1.2.0 closes as it starts. Update the game in Steam and add it again: the old files are taken
+  out first, so the two versions never mix.
+- **Unfinished copies**: if copying a game stops halfway (battery, no room, the app closed), the list now shows it as
+  unfinished, does not open it and offers **Continue copy**. Before, it could look like any other game and close when opened.
+
 ## 0.4.1-alpha (2026-12-22)
 
 - The list of games no longer cuts off their names on a narrow upright screen: where a name does not fit beside **Create

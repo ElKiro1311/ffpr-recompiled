@@ -29,6 +29,9 @@ What changed in each version: [`CHANGELOG.md`](CHANGELOG.md).
 ## Playing
 
 You need Android 10 or later, a 64-bit ARM processor and Vulkan 1.1.
+Each game has to be version 1.2.0 (1.2.1 for VI): with an older copy the app warns you, and the game closes as it starts.
+Only Adreno graphics chips have been seen working: on chips that cannot read the compressed textures of the PC games, such as PowerVR,
+the games should now open, using more memory.
 
 1. Install `FFPR-Recomp-VERSION.apk` from the
    [latest release](https://github.com/ElKiro1311/ffpr-recompiled/releases/latest).

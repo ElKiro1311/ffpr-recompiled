@@ -49,9 +49,11 @@ import java.util.List;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_DECK = "second_screen", PREF_LAST = "last";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_DECK = "second_screen", PREF_LAST = "last", PREF_TREE = "tree";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
+    /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */
+    static final String EXTRA_UNFINISHED = "unfinished";
     private static final int SIDE = 32;     // dp left free at each side of the list
     private static final int FG = Color.rgb(230, 232, 238), DIM = Color.rgb(150, 160, 180), ACCENT = Color.rgb(120, 190, 255), BG = Color.rgb(12, 16, 28);
 
@@ -163,9 +165,10 @@ public class Launcher extends Activity {
         setContentView(sv);
         refreshDrivers();
         refresh();
+        sayUnfinished(getIntent());
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); playFrom(i); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (!playFrom(i)) sayUnfinished(i); }
     @Override protected void onResume() {
         super.onResume();
         if (gamesCol == null || importer != null || isFinishing()) return;
@@ -197,6 +200,21 @@ public class Launcher extends Activity {
         notice.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
     }
 
+    /** A shortcut opened a game that is not whole: the list says why and offers to continue the copy. */
+    private void sayUnfinished(Intent i) {
+        if (i == null) return;
+        String name = i.getStringExtra(EXTRA_UNFINISHED);
+        if (name == null) return;
+        i.removeExtra(EXTRA_UNFINISHED);
+        Games.Game g = Games.find(this, name);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.partial_title)
+                .setMessage(getString(R.string.partial_notice, name))
+                .setPositiveButton(R.string.btn_continue_copy, (d, w) -> continueCopy(g))
+                .setNegativeButton(R.string.btn_close, null)
+                .show().getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
+    }
+
     /** A front end asked for a game: leaving it goes back there, not to this list. */
     private boolean playFrom(Intent i) {
         String key = i.getStringExtra(EXTRA_PLAY);
@@ -219,7 +237,8 @@ public class Launcher extends Activity {
     private void refresh() {
         List<Games.Game> gs = Games.list(this);
         StringBuilder now = new StringBuilder();
-        for (Games.Game g : gs) now.append(g.dir).append('\n');
+        for (Games.Game g : gs) now.append(g.dir).append('|').append(g.complete).append('|').append(g.have).append('/').append(g.total)
+                .append('|').append(g.old).append('|').append(g.found).append('|').append(g.needed).append('\n');
         if (now.toString().equals(shown)) return;       // (the focus stays where it was)
         shown = now.toString();
         String last = prefs().getString(PREF_LAST, "");
@@ -227,9 +246,18 @@ public class Launcher extends Activity {
         int room = dp(getResources().getConfiguration().screenWidthDp - 2 * SIDE);
         boolean under = false;
         for (Games.Game g : gs) {
+            if (!g.complete) {
+                gamesCol.addView(partialRow(g, room));
+                continue;
+            }
+            if (g.old) {
+                boolean focus = g.name.equals(last) || gamesCol.getChildCount() == 0;
+                gamesCol.addView(oldRow(g, room, focus));
+                continue;
+            }
             Button b = new Button(this);
             b.setText(g.name); b.setAllCaps(false); b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            b.setOnClickListener(v -> startActivity(GameActivity.running == null ? GameActivity.intent(this, g) : PlayActivity.intent(this, g.name)));
+            b.setOnClickListener(v -> launch(g));
             Bitmap icon = GameIcon.of(g);
             if (icon != null) {
                 Drawable d = Icon.createWithAdaptiveBitmap(icon).loadDrawable(this);
@@ -248,8 +276,130 @@ public class Launcher extends Activity {
             under |= b.getMeasuredWidth() + shortcut.getMeasuredWidth() > room;
         }
         // one name without room (a narrow upright phone, large text) and every row does the same
-        if (under) for (int i = 0; i < gamesCol.getChildCount(); i++) shortcutUnder((LinearLayout) gamesCol.getChildAt(i));
+        if (under) for (int i = 0; i < gamesCol.getChildCount(); i++) {
+            Object child = gamesCol.getChildAt(i);
+            if (child instanceof LinearLayout && ((LinearLayout) child).getChildAt(0) instanceof Button
+                    && ((LinearLayout) child).getChildAt(1) instanceof Button
+                    && ((Button) ((LinearLayout) child).getChildAt(1)).getText().toString().equals(getString(R.string.btn_shortcut)))
+                shortcutUnder((LinearLayout) child);
+        }
         status.setText(gs.isEmpty() ? getString(R.string.status_no_games) : "");
+    }
+
+    /** A game whose copy stopped: its icon is dimmed, it cannot be opened, and the copy can go on. */
+    private LinearLayout partialRow(Games.Game g, int room) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setBaselineAligned(false);
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        Button b = new Button(this);
+        b.setText(g.name); b.setAllCaps(false); b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        b.setEnabled(false);
+        b.setAlpha(0.45f);
+        Bitmap icon = GameIcon.of(g);
+        if (icon != null) {
+            Drawable d = Icon.createWithAdaptiveBitmap(icon).loadDrawable(this);
+            d.setBounds(0, 0, dp(40), dp(40));
+            d.setAlpha(110);
+            b.setCompoundDrawables(d, null, null, null);
+        }
+        info.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        String statusText = g.total > 0 ? getString(R.string.partial_bytes, g.have / 1e9, g.total / 1e9)
+                : getString(R.string.partial_unknown);
+        TextView st = text(statusText, 14, DIM, 2);
+        info.addView(st);
+        r.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button cont = button(R.string.btn_continue_copy, v -> continueCopy(g));
+        r.addView(cont, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)));
+        b.measure(0, 0);
+        cont.measure(0, 0);
+        if (b.getMeasuredWidth() + cont.getMeasuredWidth() > room) {
+            r.setOrientation(LinearLayout.VERTICAL);
+            info.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams end = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            end.gravity = Gravity.END;
+            cont.setLayoutParams(end);
+        }
+        return r;
+    }
+
+    private void launch(Games.Game g) {
+        startActivity(GameActivity.running == null ? GameActivity.intent(this, g) : PlayActivity.intent(this, g.name));
+    }
+
+    /** The old-version notice: the main button leaves it alone; the quieter one goes on anyway. */
+    private AlertDialog oldNotice(String message, int anyway, Runnable onAnyway) {
+        AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.old_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.btn_close, null)
+                .setNegativeButton(anyway, (d2, w) -> onAnyway.run())
+                .show();
+        d.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(DIM);
+        d.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
+        return d;
+    }
+
+    private void showOldForOpen(Games.Game g) {
+        oldNotice(GameVersions.oldMessage(this, g.found, g.needed), R.string.btn_open_anyway, () -> launch(g));
+    }
+
+    /** A whole game of an old version: it opens like any other, but its row says so and touching it warns first. */
+    private LinearLayout oldRow(Games.Game g, int room, boolean focus) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setBaselineAligned(false);
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        Button b = new Button(this);
+        b.setText(g.name); b.setAllCaps(false); b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        b.setOnClickListener(v -> showOldForOpen(g));
+        Bitmap icon = GameIcon.of(g);
+        if (icon != null) {
+            Drawable d = Icon.createWithAdaptiveBitmap(icon).loadDrawable(this);
+            d.setBounds(0, 0, dp(40), dp(40));
+            b.setCompoundDrawables(d, null, null, null);
+        }
+        info.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        String statusText = g.needed != null ? getString(R.string.old_row_needed, g.needed) : getString(R.string.old_row);
+        TextView st = text(statusText, 14, DIM, 2);
+        info.addView(st);
+        r.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button shortcut = button(R.string.btn_shortcut, v -> pin(g));
+        r.addView(shortcut, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)));
+        b.measure(0, 0);
+        shortcut.measure(0, 0);
+        if (b.getMeasuredWidth() + shortcut.getMeasuredWidth() > room) {
+            r.setOrientation(LinearLayout.VERTICAL);
+            info.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            // (as in shortcutUnder: large text makes the name take two lines, and the button grows with it)
+            b.setMinHeight(dp(56));
+            b.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams end = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            end.gravity = Gravity.END;
+            shortcut.setLayoutParams(end);
+        }
+        if (focus) b.requestFocus();
+        return r;
+    }
+
+    /** Goes on copying that game from the folder its unfinished copy came from, when Android still lets the app read it. */
+    private void continueCopy(Games.Game g) {
+        String saved = g != null ? Games.readTree(g.dir) : null;
+        // An old copy without a mark has no folder saved with it; the last one chosen is all the app knows.
+        if (saved == null && g != null && !Games.mark(g.dir).isFile()) saved = prefs().getString(PREF_TREE, "");
+        if (saved != null && !saved.isEmpty()) {
+            Uri uri = Uri.parse(saved);
+            for (android.content.UriPermission p : getContentResolver().getPersistedUriPermissions()) {
+                if (p.getUri().equals(uri) && p.isReadPermission()) { importFrom(uri); return; }
+            }
+        }
+        pickFolder(PICK_FOLDER);
     }
 
     /** The shortcut under its game instead of beside it; the game takes the whole width and grows if its name needs two lines. */
@@ -308,9 +458,12 @@ public class Launcher extends Activity {
         sb.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ").append(Build.VERSION.RELEASE).append('\n');
         String last = prefs().getString(PREF_LAST, "");
         Failure failure = Failure.last(this, last);
-        if (failure != null) sb.append(failure.forLog());
+        if (failure != null) sb.append(failure.forLog(this));
         sb.append("Driver: ").append(VulkanDriverManager.describeActive(this, VulkanDriverManager.load(this, PREFS))).append('\n');
-        sb.append("Game: ").append(last).append("\n\n");
+        sb.append("Game: ").append(last).append("\n");
+        Games.Game gv = last.isEmpty() ? null : Games.find(this, last);
+        sb.append("Game version: ").append(gv != null && gv.found != null ? gv.found : "unknown")
+                .append(", Unity: ").append(gv != null && gv.unity != null ? gv.unity : "unknown").append("\n\n");
         try (RandomAccessFile f = new RandomAccessFile(new File(Games.userDir(this, last), "runtime.log"), "r")) {
             long from = Math.max(0, f.length() - (4L << 20));
             f.seek(from);
@@ -330,7 +483,12 @@ public class Launcher extends Activity {
         super.onActivityResult(req, res, data);
         Uri uri = res == RESULT_OK && data != null ? data.getData() : null;
         if (uri == null) return;
-        if (req == PICK_FOLDER) { importFrom(uri); return; }
+        if (req == PICK_FOLDER) {
+            try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
+            prefs().edit().putString(PREF_TREE, uri.toString()).apply();
+            importFrom(uri);
+            return;
+        }
         Context app = getApplicationContext();
         new Thread(() -> {
             String msg;
@@ -352,6 +510,11 @@ public class Launcher extends Activity {
     }
 
     private void importFrom(Uri tree) {
+        startImport(tree, false);
+    }
+
+    /** Looks at the version before copying anything: an old copy is warned about, and only copied on the player's say-so. */
+    private void startImport(Uri tree, boolean allowOld) {
         importBtn.setEnabled(false);
         bar.setVisibility(View.VISIBLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -361,7 +524,21 @@ public class Launcher extends Activity {
         }));
         final GameImporter imp = importer;
         new Thread(() -> {
-            GameImporter.Result r = imp.importTree(tree);
+            GameVersions.Info v = allowOld ? null : imp.peek(tree);
+            if (v != null && v.isOld(imp.gameName())) {
+                final String gname = imp.gameName();
+                ui.post(() -> {
+                    importer = null;
+                    bar.setVisibility(View.GONE);
+                    importBtn.setEnabled(true);
+                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    if (isFinishing() || isDestroyed()) return;     // (left while it was being read: nowhere to ask)
+                    oldNotice(GameVersions.oldMessage(this, v.game, v.needed(gname)), R.string.btn_add_anyway,
+                            () -> startImport(tree, true));
+                });
+                return;
+            }
+            GameImporter.Result r = imp.importTree(tree, allowOld);
             ui.post(() -> {
                 importer = null;
                 bar.setVisibility(View.GONE);

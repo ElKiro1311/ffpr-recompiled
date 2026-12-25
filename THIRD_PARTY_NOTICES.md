@@ -20,6 +20,7 @@ in `android/app/src/main/assets/licenses.txt`, which `tools/licenses.py` writes.
 | [iced-x86](https://github.com/icedland/iced) 1.22 | MIT | Reads the x86-64 code |
 | [libadrenotools](https://github.com/bylaws/libadrenotools) and linkernsbypass | BSD 2-clause | Vulkan drivers that the user imports |
 | Small Rust libraries that Cranelift needs | MIT, Apache 2.0, zlib | |
+| BCn CPU decompression (`gfx/bc.cpp`, `gfx/bc.h`, `gfx/bc7tables.h`) | MIT (this project's licence) | Own implementation from the BC1-BC7 block layouts; no third-party code. `tools/test_bc.py` compares it against Pillow's BCn decoder |
 
 *FINAL FANTASY* is a trademark of Square Enix, Unity of Unity Technologies, and Steam of Valve. This project has nothing to do
 with them. It contains nothing of the games: everybody uses their own copy.

@@ -21,7 +21,7 @@ final class Failure {
     /** True: there is no Direct3D device. False: the game closed, or the process died, before its first image. */
     private boolean device;
     private boolean custom, noGpu;
-    private String gpu = "", driver = "", vulkan = "", error = "", msgbox = "";
+    private String gpu = "", driver = "", vulkan = "", error = "", msgbox = "", game = "";
     private final List<String> features = new ArrayList<>(), extensions = new ArrayList<>();
 
     private Failure() { }
@@ -33,7 +33,9 @@ final class Failure {
 
     /** What has to be told about this game, null if nothing. */
     static Failure unsaid(Context c, String game) {
-        return read(new File(Games.userDir(c, game), WAITING));
+        Failure f = read(new File(Games.userDir(c, game), WAITING));
+        if (f != null) f.game = game;
+        return f;
     }
 
     /** The player has closed the notice: it does not come back. */
@@ -45,7 +47,9 @@ final class Failure {
     /** What happened the last time, told or not, for the log. */
     static Failure last(Context c, String game) {
         Failure f = read(new File(Games.userDir(c, game), WAITING));
-        return f != null ? f : read(new File(Games.userDir(c, game), SEEN));
+        if (f == null) f = read(new File(Games.userDir(c, game), SEEN));
+        if (f != null) f.game = game;
+        return f;
     }
 
     private static Failure read(File file) {
@@ -82,19 +86,29 @@ final class Failure {
         return all;
     }
 
+    /** The copy of the game that failed, when it is of an old version; else null. */
+    private Games.Game oldCopy(Context c) {
+        Games.Game g = game.isEmpty() ? null : Games.find(c, game);
+        return g != null && g.old ? g : null;
+    }
+
     String title(Context c) {
-        return c.getString(device ? R.string.fail_device_title : R.string.fail_closed_title);
+        // (with an old copy, the verdict on the device does not go ahead of the version)
+        return c.getString(device && oldCopy(c) == null ? R.string.fail_device_title : R.string.fail_closed_title);
     }
 
     /** The text of the notice. The names of Vulkan stay as they are, on a line of their own. */
     String message(Context c) {
         StringBuilder m = new StringBuilder();
+        // An old copy first, ahead of the graphics: it is why it closed, whatever the graphics say.
+        Games.Game old = oldCopy(c);
+        if (old != null) paragraph(m, GameVersions.oldMessage(c, old.found, old.needed));
         if (custom) paragraph(m, c.getString(R.string.fail_custom_driver));
         if (!device) paragraph(m, c.getString(R.string.fail_closed));
         if (!gpu.isEmpty()) paragraph(m, c.getString(R.string.fail_gpu, gpu));
         if (device) {
-            // (with a driver of their own it may well be a setting)
-            paragraph(m, c.getString(custom ? R.string.fail_not_your_copy : R.string.fail_not_your_fault));
+            // (with a driver of their own it may well be a setting; with an old copy, it cannot be said of the copy)
+            if (old == null) paragraph(m, c.getString(custom ? R.string.fail_not_your_copy : R.string.fail_not_your_fault));
             List<String> lacks = missing();
             if (!lacks.isEmpty()) paragraph(m, c.getString(R.string.fail_lacks) + "\n" + String.join(", ", lacks));
             else paragraph(m, c.getString(noGpu ? R.string.fail_no_gpu : R.string.fail_no_driver));
@@ -108,7 +122,7 @@ final class Failure {
     }
 
     /** For the top of the exported log. */
-    String forLog() {
+    String forLog(Context c) {
         StringBuilder s = new StringBuilder("No image: ").append(device ? "no Direct3D device" : "the game closed").append('\n');
         line(s, "GPU", gpu);
         line(s, "GPU driver", driver);

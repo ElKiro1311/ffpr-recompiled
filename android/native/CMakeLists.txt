@@ -27,7 +27,7 @@ endif()
 
 file(GLOB RT_SOURCES CONFIGURE_DEPENDS ${ROOT}/runtime/src/*.c)
 add_library(main SHARED ${CMAKE_CURRENT_SOURCE_DIR}/android_main.c ${CMAKE_CURRENT_SOURCE_DIR}/vk_driver.cpp ${RT_SOURCES} ${ROOT}/runtime/include/eh64.c
-    ${ROOT}/gfx/hp_d3d11.cpp)
+    ${ROOT}/gfx/hp_d3d11.cpp ${ROOT}/gfx/bc.cpp)
 target_include_directories(main PRIVATE ${ROOT}/runtime/include ${ROOT}/runtime/src)
 target_compile_definitions(main PRIVATE W64_LAZY_JIT=1)
 # -fsigned-char: plain char is unsigned on arm64 but signed on the x86 host the runtime is developed on.

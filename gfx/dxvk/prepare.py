@@ -333,6 +333,56 @@ replace("src/d3d11/d3d11_main.cpp", "    if (flId == FeatureLevels) {\n",
         "      hpFailure(dxvkAdapter->hpDescribe()\n"
         "        + (missing.empty() ? hpFact(\"error\", str::format(\"no feature level from \", lowest)) : missing));\n")
 
+# ---- PowerVR: no textureCompressionBC, no fillModeNonSolid -------------------------------
+# PowerVR GPUs (Pixel 10, moto g66j) lack both core features and DXVK refused to create
+# the device, so none of the six games opened. Neither is required here:
+#  - fillModeNonSolid: without it a wireframe rasterizer state draws filled (rasterizer
+#    patch below); nothing else uses non-solid fill.
+#  - textureCompressionBC: CheckFormatSupport then answers "unsupported" for every BC
+#    format (gate below), so Unity decompresses BC textures on the CPU itself. The
+#    hp_d3d11 safety net (bc.cpp) decompresses any BC texture that is still created.
+# On a GPU that has both features nothing changes. HP_DXVK_LACKS fakes the lack through
+# hpLack() above, which zeroes m_deviceFeatures before GetDeviceFeatures reads it.
+DEV = "src/d3d11/d3d11_device.cpp"
+replace(DEV, "enabled.core.features.fillModeNonSolid                      = VK_TRUE;",
+        "enabled.core.features.fillModeNonSolid                      = supported.core.features.fillModeNonSolid;")
+replace(DEV, "enabled.core.features.textureCompressionBC                  = VK_TRUE;",
+        "enabled.core.features.textureCompressionBC                  = supported.core.features.textureCompressionBC;")
+replace(DEV, "    // Unsupported or invalid format\n"
+             "    if (Format != DXGI_FORMAT_UNKNOWN && fmtMapping.Format == VK_FORMAT_UNDEFINED)",
+        "    // HP: without textureCompressionBC every BC format reports no support, so the\n"
+        "    // application decompresses BC textures itself (Unity does). Flags stay zeroed.\n"
+        "    if (!m_dxvkAdapter->features().core.features.textureCompressionBC\n"
+        "     && ((Format >= DXGI_FORMAT_BC1_TYPELESS && Format <= DXGI_FORMAT_BC5_SNORM)\n"
+        "      || (Format >= DXGI_FORMAT_BC6H_TYPELESS && Format <= DXGI_FORMAT_BC7_UNORM_SRGB)))\n"
+        "      return S_OK;\n\n"
+        "    // Unsupported or invalid format\n"
+        "    if (Format != DXGI_FORMAT_UNKNOWN && fmtMapping.Format == VK_FORMAT_UNDEFINED)")
+# The other two places that would still say yes to BC when the lack is only faked with HP_DXVK_LACKS
+# (a real chip without the feature already says no in Vulkan): sample counts, and texture creation.
+replace(DEV, "    // Zero-init now, leave value undefined otherwise.\n",
+        "    // HP: no BC without textureCompressionBC (BC1..BC7 are consecutive in VkFormat).\n"
+        "    if (!m_dxvkAdapter->features().core.features.textureCompressionBC\n"
+        "     && format >= VK_FORMAT_BC1_RGB_UNORM_BLOCK && format <= VK_FORMAT_BC7_SRGB_BLOCK) {\n"
+        "      *pNumQualityLevels = 0;\n"
+        "      return S_OK;\n"
+        "    }\n\n"
+        "    // Zero-init now, leave value undefined otherwise.\n")
+replace("src/d3d11/d3d11_texture.cpp",
+        "    const Rc<DxvkAdapter> adapter = m_device->GetDXVKDevice()->adapter();\n",
+        "    const Rc<DxvkAdapter> adapter = m_device->GetDXVKDevice()->adapter();\n"
+        "    // HP: without textureCompressionBC no BC image can be created (hp_d3d11.cpp converts them first).\n"
+        "    if (!adapter->features().core.features.textureCompressionBC\n"
+        "     && pImageInfo->format >= VK_FORMAT_BC1_RGB_UNORM_BLOCK && pImageInfo->format <= VK_FORMAT_BC7_SRGB_BLOCK)\n"
+        "      return FALSE;\n")
+replace("src/d3d11/d3d11_rasterizer.cpp",
+        "      case D3D11_FILL_WIREFRAME: m_state.polygonMode = VK_POLYGON_MODE_LINE; break;",
+        "      case D3D11_FILL_WIREFRAME:\n"
+        "        // HP: without fillModeNonSolid, Vulkan forbids polygonMode LINE; draw filled.\n"
+        "        m_state.polygonMode = device->GetDXVKDevice()->features().core.features.fillModeNonSolid\n"
+        "          ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL;\n"
+        "        break;")
+
 # No instance: the required extensions that the loader does not have, and the error. No adapter: say so.
 IN = "src/dxvk/dxvk_instance.cpp"
 replace(IN, "    if (!extensionsAvailable.enableExtensions(\n",

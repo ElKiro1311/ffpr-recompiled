@@ -28,8 +28,9 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
 | `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |
 | `gfx/hp_d3d11.cpp`, `gfx/dxvk/` | Direct3D entry points, and the changes to DXVK |
+| `gfx/bc.cpp`, `bc.h`, `bc7tables.h` | BC texture decompression for graphics chips without it (PowerVR); `hp_d3d11.cpp` uses it |
 | `android/native/android_main.c` | The native side of the app |
-| `android/app/src/main/java/org/ffpr/android/` | `Launcher` is the list, `PlayActivity` what the shortcuts open, `GameActivity` runs the game. A process runs one game and ends with it |
+| `android/app/src/main/java/org/ffpr/android/` | `Launcher` is the list, `PlayActivity` what the shortcuts open, `GameActivity` runs the game. A process runs one game and ends with it. `GameVersions` reads each copy's Unity and game version from its `globalgamemanagers` and holds the versions the app knows. Copying another version over a game, `GameImporter` takes all its files out first; the mark in the folder (`Games.COPY_MARK`) says what is half done, so that a cut copy never mixes two versions |
 | `host/` | The same runtime as a Linux x86-64 program |
 
 Guest memory is the memory of the process: a guest pointer is a host pointer. Windows functions are tables of
@@ -58,6 +59,7 @@ cd jit && cargo test --release                                     # x86-64 Linu
 JIT_PE=<GameAssembly.dll> JIT_BASE=182000000 JIT_ISA=arm cargo test --release offline::all -- --nocapture     # a whole module
 JIT_VA=<address> … offline::clif                                   # one function, before and after the optimizer
 tools/build_host_lazy.sh                                           # the Linux program: build/host-lazy/ffprhost
+python -X utf8 tools/test_bc.py                                    # bc.cpp against Pillow and the games' textures; BC safety net on WARP (Windows, msys2)
 ```
 
 The program and the app read settings from the environment. On Android they come from the property `debug.ffpr.env` (`A=1;B=2`) or from

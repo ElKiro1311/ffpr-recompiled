@@ -15,6 +15,7 @@
 
 #include <d3d11_4.h>
 #include <dxgi1_6.h>
+#include "bc.h"
 #include <atomic>
 #include <mutex>
 #include <unordered_map>
@@ -41,7 +42,8 @@ extern "C" HRESULT WINAPI CreateDXGIFactory1(REFIID, void**);
 
 namespace {
 enum { NK_GENERIC = 1, NK_CLEAR_DSV, NK_SET_MINLOD, NK_GET_MINLOD, NK_PRESENT, NK_PRESENT1, NK_CREATE_SC, NK_CREATE_SC_HWND, NK_RESIZE_BUFFERS, NK_REG4, NK_REG8, NK_DESC_FIRST = 16,
-       NK_TR_MAP = 40, NK_TR_UPD, NK_TR_UPD1, NK_TR_DI, NK_TR_D, NK_TR_DII, NK_TR_DIN, NK_TEX2D, NK_TEX1D, NK_TEX3D, NK_BUF };
+       NK_TR_MAP = 40, NK_TR_UPD, NK_TR_UPD1, NK_TR_DI, NK_TR_D, NK_TR_DII, NK_TR_DIN, NK_TEX2D, NK_TEX1D, NK_TEX3D, NK_BUF, NK_SRV,
+       NK_BC_UNMAP, NK_BC_COPY };
 enum { D_ADAPTER, D_ADAPTER1, D_ADAPTER2, D_ADAPTER3, D_OUTPUT, D_OUTPUT1 };
 
 // vtable index of a virtual method from its pointer-to-member (Itanium C++ ABI; AArch64 uses the
@@ -265,6 +267,187 @@ static int64_t tex_bytes(uint32_t w, uint32_t h, uint32_t d, uint32_t mips, uint
     }
     return t * arr;
 }
+static bool hp_reslog_on() {
+    static int on = -1;
+    if (on < 0) on = (getenv("HP_RESLOG") || getenv("HP_TEXLOG")) ? 1 : 0;
+    return on > 0;
+}
+
+using NFn = uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
+static void res_track(uint64_t out, int kind, int64_t bytes);
+static int tex_kind(UINT usage, UINT bind, UINT misc, bool is3d);
+
+// ---- BC safety net (GPUs without textureCompressionBC: PowerVR) -----------------------------
+// DXVK answers that BC formats are unsupported on such a GPU and Unity then decompresses the
+// textures itself. Anything that creates a BC texture all the same gets an uncompressed one
+// here, and the blocks are decompressed wherever they come in: initial data, UpdateSubresource
+// and Map/Unmap; shader views and box copies are adjusted to match. A converted texture carries
+// its original format as private data, so it needs no table and no pointer can go stale.
+// On a GPU with BC support g_bc_missing stays false and none of this is reached: no method is
+// classified differently.
+static std::atomic<bool> g_bc_missing{ false };
+static const GUID HP_BC_GUID = { 0x5e7d0002, 0x48b2, 0x4c1e, { 0x9a, 0x51, 0x68, 0x70, 0x2d, 0x62, 0x63, 0x6e } };
+struct BcTex final : public IUnknown {
+    std::atomic<ULONG> ref{ 1 };
+    uint32_t orig = 0, target = 0, bpp = 0, w = 0, h = 0, mips = 1;
+    // Per subresource: the blocks the guest writes through Map, and whether it is mapped now.
+    std::vector<std::vector<uint8_t>> blocks;
+    std::vector<char> mapped;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID, void** p) override { if (p) *p = nullptr; return E_NOINTERFACE; }
+    ULONG STDMETHODCALLTYPE AddRef() override { return ++ref; }
+    ULONG STDMETHODCALLTYPE Release() override { ULONG r = --ref; if (!r) delete this; return r; }
+    uint32_t mip_w(uint32_t sub) const { return std::max(1u, w >> (sub % mips)); }
+    uint32_t mip_h(uint32_t sub) const { return std::max(1u, h >> (sub % mips)); }
+};
+// The mark of a converted texture, or null. The caller releases it.
+static BcTex* bc_tex(ID3D11Resource* res) {
+    IUnknown* u = nullptr;
+    UINT n = sizeof u;
+    if (!res || FAILED(res->GetPrivateData(HP_BC_GUID, &n, &u))) return nullptr;
+    return static_cast<BcTex*>(u);
+}
+static void bc_probe(ID3D11Device* dev) {
+    UINT flags = 0;
+    const bool missing = FAILED(dev->CheckFormatSupport(DXGI_FORMAT_BC1_UNORM, &flags)) || !(flags & D3D11_FORMAT_SUPPORT_TEXTURE2D);
+    if (missing && !g_bc_missing) w64_log("[bc] no textureCompressionBC: BC textures are kept uncompressed");
+    g_bc_missing = missing;
+}
+static void bc_decompress(uint32_t fmt, const void* src, uint32_t src_pitch, uint32_t w, uint32_t h, void* dst, uint32_t dst_pitch) {
+    if (hpbc::decompress_level(fmt, static_cast<const uint8_t*>(src), w, h, static_cast<uint8_t*>(dst), dst_pitch, src_pitch)) return;
+    static std::atomic<unsigned> n{ 0 };
+    if (++n <= 5 || n % 100 == 0) w64_log("[bc] cannot decompress format %u (texture left blank)", fmt);
+}
+static uint64_t bc_call(uint64_t fn, const uint64_t* a) {
+    return reinterpret_cast<NFn>(fn)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13]);
+}
+// CreateTexture2D(this, desc, initial data, out) with a BC desc: the same texture in the
+// uncompressed format, the initial data decompressed subresource by subresource.
+static uint64_t bc_create2d(uint64_t fn, const uint64_t* a, const D3D11_TEXTURE2D_DESC* d) {
+    uint32_t target = 0, bpp = 0;
+    hpbc::bc_target_format(d->Format, &target, &bpp);
+    D3D11_TEXTURE2D_DESC nd = *d;
+    nd.Format = (DXGI_FORMAT)target;
+    uint32_t mips = d->MipLevels;
+    if (!mips) { mips = 1; for (uint32_t m = std::max(d->Width, d->Height); m > 1; m >>= 1) mips++; }
+    const uint32_t subs = mips * d->ArraySize;
+    const auto* src = reinterpret_cast<const D3D11_SUBRESOURCE_DATA*>(a[2]);
+    std::vector<D3D11_SUBRESOURCE_DATA> init(src ? subs : 0);
+    std::vector<std::vector<uint8_t>> pixels(init.size());
+    for (size_t i = 0; i < init.size(); i++) {
+        const uint32_t w = std::max(1u, d->Width >> (i % mips)), h = std::max(1u, d->Height >> (i % mips));
+        pixels[i].assign((size_t)w * h * bpp, 0);
+        bc_decompress(d->Format, src[i].pSysMem, src[i].SysMemPitch, w, h, pixels[i].data(), w * bpp);
+        init[i].pSysMem = pixels[i].data();
+        init[i].SysMemPitch = w * bpp;
+        init[i].SysMemSlicePitch = w * bpp * h;
+    }
+    uint64_t b[14];
+    std::memcpy(b, a, sizeof b);
+    b[1] = reinterpret_cast<uint64_t>(&nd);
+    if (src) b[2] = reinterpret_cast<uint64_t>(init.data());
+    const uint64_t r = bc_call(fn, b);
+    auto* tex = uint32_t(r) == 0 && a[3] ? *reinterpret_cast<ID3D11Texture2D**>(a[3]) : nullptr;
+    if (!tex) return r;
+    auto* t = new BcTex;
+    t->orig = d->Format; t->target = target; t->bpp = bpp; t->w = d->Width; t->h = d->Height; t->mips = mips;
+    t->blocks.resize(subs);
+    t->mapped.resize(subs);
+    tex->SetPrivateDataInterface(HP_BC_GUID, t);
+    t->Release();
+    if (hp_reslog_on())
+        res_track(a[3], tex_kind(d->Usage, d->BindFlags, d->MiscFlags, false),
+                  tex_bytes(d->Width, d->Height, 1, mips, d->ArraySize, (DXGI_FORMAT)target));
+    return r;
+}
+// UpdateSubresource(1)(this, dst, sub, box, data, row pitch, depth pitch[, flags])
+static bool bc_update(uint64_t fn, const uint64_t* a, uint64_t* ret) {
+    BcTex* t = bc_tex(reinterpret_cast<ID3D11Resource*>(a[1]));
+    if (!t) return false;
+    const uint32_t sub = uint32_t(a[2]);
+    if (sub >= t->blocks.size() || !a[4]) { t->Release(); return false; }
+    // A block box on a level smaller than 4 pixels reaches past it: clip it to the level.
+    const D3D11_BOX* box = reinterpret_cast<const D3D11_BOX*>(a[3]);
+    D3D11_BOX nb = box ? *box : D3D11_BOX{ 0, 0, 0, t->mip_w(sub), t->mip_h(sub), 1 };
+    nb.right = std::min<UINT>(nb.right, t->mip_w(sub));
+    nb.bottom = std::min<UINT>(nb.bottom, t->mip_h(sub));
+    *ret = 0;
+    if (nb.left < nb.right && nb.top < nb.bottom && nb.front < nb.back) {
+        const uint32_t w = nb.right - nb.left, h = nb.bottom - nb.top;
+        std::vector<uint8_t> pixels((size_t)w * h * t->bpp, 0);
+        bc_decompress(t->orig, reinterpret_cast<const void*>(a[4]), uint32_t(a[5]), w, h, pixels.data(), w * t->bpp);
+        uint64_t b[14];
+        std::memcpy(b, a, sizeof b);
+        b[3] = box ? reinterpret_cast<uint64_t>(&nb) : 0;
+        b[4] = reinterpret_cast<uint64_t>(pixels.data());
+        b[5] = w * t->bpp;
+        b[6] = w * t->bpp * h;
+        *ret = bc_call(fn, b);
+    }
+    t->Release();
+    return true;
+}
+// Map(this, resource, sub, type, flags, mapped) for writing: the guest gets a buffer laid out in
+// blocks, as it expects; Unmap decompresses it into the texture. Reading a BC texture back is
+// not supported (the blocks are gone): it sees the uncompressed data.
+static bool bc_map(const uint64_t* a, uint64_t* ret) {
+    BcTex* t = bc_tex(reinterpret_cast<ID3D11Resource*>(a[1]));
+    if (!t) return false;
+    const uint32_t sub = uint32_t(a[2]);
+    auto* out = reinterpret_cast<D3D11_MAPPED_SUBRESOURCE*>(a[5]);
+    D3D11_TEXTURE2D_DESC d;
+    static_cast<ID3D11Texture2D*>(reinterpret_cast<ID3D11Resource*>(a[1]))->GetDesc(&d);
+    const bool write = uint32_t(a[3]) != D3D11_MAP_READ && (d.CPUAccessFlags & D3D11_CPU_ACCESS_WRITE);
+    if (!write) {
+        static std::atomic<unsigned> n{ 0 };
+        if (++n <= 5) w64_log("[bc] a BC texture is mapped for reading: the guest sees uncompressed data");
+    }
+    if (!write || !out || sub >= t->blocks.size()) { t->Release(); return false; }
+    const uint32_t row = ((t->mip_w(sub) + 3) / 4) * hpbc::bc_block_bytes(t->orig);
+    const uint32_t rows = (t->mip_h(sub) + 3) / 4;
+    t->blocks[sub].resize((size_t)row * rows);
+    t->mapped[sub] = 1;
+    out->pData = t->blocks[sub].data();
+    out->RowPitch = row;
+    out->DepthPitch = row * rows;
+    t->Release();
+    *ret = 0;
+    return true;
+}
+static bool bc_unmap(const uint64_t* a) {
+    auto* c = reinterpret_cast<ID3D11DeviceContext*>(a[0]);
+    auto* res = reinterpret_cast<ID3D11Resource*>(a[1]);
+    BcTex* t = bc_tex(res);
+    if (!t) return false;
+    const uint32_t sub = uint32_t(a[2]);
+    if (sub >= t->blocks.size() || !t->mapped[sub]) { t->Release(); return false; }
+    t->mapped[sub] = 0;
+    D3D11_TEXTURE2D_DESC d;
+    static_cast<ID3D11Texture2D*>(res)->GetDesc(&d);
+    D3D11_MAPPED_SUBRESOURCE m;
+    const D3D11_MAP type = d.Usage == D3D11_USAGE_DYNAMIC ? D3D11_MAP_WRITE_DISCARD : D3D11_MAP_WRITE;
+    if (SUCCEEDED(c->Map(res, sub, type, 0, &m))) {
+        bc_decompress(t->orig, t->blocks[sub].data(), 0, t->mip_w(sub), t->mip_h(sub), m.pData, m.RowPitch);
+        c->Unmap(res, sub);
+    }
+    t->Release();
+    return true;
+}
+// CopySubresourceRegion(1)(this, dst, dst sub, x, y, z, src, src sub, box[, flags]): as with
+// updates, a block box on a small level has to be clipped to the level.
+static uint64_t bc_copy(uint64_t fn, const uint64_t* a) {
+    const D3D11_BOX* box = reinterpret_cast<const D3D11_BOX*>(a[8]);
+    BcTex* t = box ? bc_tex(reinterpret_cast<ID3D11Resource*>(a[6])) : nullptr;
+    if (!t) return bc_call(fn, a);
+    const uint32_t sub = uint32_t(a[7]);
+    D3D11_BOX nb = *box;
+    nb.right = std::min<UINT>(nb.right, t->mip_w(sub));
+    nb.bottom = std::min<UINT>(nb.bottom, t->mip_h(sub));
+    t->Release();
+    uint64_t b[14];
+    std::memcpy(b, a, sizeof b);
+    b[8] = reinterpret_cast<uint64_t>(&nb);
+    return bc_call(fn, b);
+}
 extern "C" void hp_reslog_report(void) {
     char line[1024]; int o = 0; int64_t tot = 0;
     for (int k = 0; k < RK_N; k++) {
@@ -299,13 +482,13 @@ static int tex_kind(UINT usage, UINT bind, UINT misc, bool is3d) {
     return RK_TEX;
 }
 
-using NFn = uint64_t (*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
 extern "C" uint64_t hp_native_trace(int kind, uint64_t fn, const uint64_t* a) {
     auto call = [&]() { return reinterpret_cast<NFn>(fn)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13]); };
     auto* c = reinterpret_cast<ID3D11DeviceContext*>(a[0]);
     switch (kind) {
-    case NK_TEX2D: {            // (this, desc*, initial data*, out**): HP_TEXLOG / HP_RESLOG
+    case NK_TEX2D: {            // (this, desc*, initial data*, out**): HP_TEXLOG / HP_RESLOG, BC net
         auto* d = reinterpret_cast<const D3D11_TEXTURE2D_DESC*>(a[1]);
+        if (g_bc_missing && d && hpbc::is_bc_format(d->Format) && d->SampleDesc.Count == 1) return bc_create2d(fn, a, d);
         static unsigned long n, bytes;
         if (d && d->Width * d->Height >= 512 * 512 && getenv("HP_TEXLOG")) {
             n++; bytes += (unsigned long)d->Width * d->Height * d->ArraySize / 1024;
@@ -322,7 +505,7 @@ extern "C" uint64_t hp_native_trace(int kind, uint64_t fn, const uint64_t* a) {
             if (verbose && b >= (2 << 20) && k != RK_TEX)
                 w64_log("[res] %s %ux%u mips %u arr %u fmt %u ms %u bind %#x misc %#x: %lld KB", rk_name[k], d->Width, d->Height, d->MipLevels,
                         d->ArraySize, unsigned(d->Format), d->SampleDesc.Count, d->BindFlags, d->MiscFlags, (long long)(b >> 10));
-            res_track(a[3], k, b);
+            if (hp_reslog_on()) res_track(a[3], k, b);
         }
         return r;
     }
@@ -349,9 +532,11 @@ extern "C" uint64_t hp_native_trace(int kind, uint64_t fn, const uint64_t* a) {
         }
         return r;
     }
-    case NK_TR_MAP: {           // (this, res, sub, type, flags, D3D11_MAPPED_SUBRESOURCE*)
+    case NK_TR_MAP: {           // (this, res, sub, type, flags, D3D11_MAPPED_SUBRESOURCE*): BC net, trace
+        uint64_t bcr;
+        if (g_bc_missing && bc_map(a, &bcr)) return bcr;
         uint64_t r = call();
-        if (uint32_t(r) == 0 && a[5]) {
+        if (trace_on() && uint32_t(r) == 0 && a[5]) {
             auto* res = reinterpret_cast<ID3D11Resource*>(a[1]);
             size_t n = buf_size(res);
             if (n) { std::lock_guard<std::mutex> l(g_tr_mu); Mem& m = g_mem[res]; m.p = *reinterpret_cast<uint8_t**>(a[5]); m.n = n; m.copy.clear(); }
@@ -359,8 +544,10 @@ extern "C" uint64_t hp_native_trace(int kind, uint64_t fn, const uint64_t* a) {
         return r;
     }
     case NK_TR_UPD: case NK_TR_UPD1: {  // (this, dst, sub, box, src, rowpitch, depthpitch[, flags])
+        uint64_t bcr;
+        if (g_bc_missing && bc_update(fn, a, &bcr)) return bcr;
         auto* res = reinterpret_cast<ID3D11Resource*>(a[1]);
-        size_t n = buf_size(res);
+        size_t n = trace_on() ? buf_size(res) : 0;
         if (n && a[4]) {
             std::lock_guard<std::mutex> l(g_tr_mu);
             Mem& m = g_mem[res];
@@ -373,6 +560,25 @@ extern "C" uint64_t hp_native_trace(int kind, uint64_t fn, const uint64_t* a) {
         }
         return call();
     }
+    case NK_SRV: {              // (this, resource*, desc*, out**): BC net view format
+        BcTex* t = bc_tex(reinterpret_cast<ID3D11Resource*>(a[1]));
+        if (!t) return call();
+        t->Release();
+        auto* sd = reinterpret_cast<const D3D11_SHADER_RESOURCE_VIEW_DESC*>(a[2]);
+        uint32_t target = 0, bpp = 0;
+        if (!sd || !hpbc::bc_target_format(sd->Format, &target, &bpp)) return call();
+        D3D11_SHADER_RESOURCE_VIEW_DESC nd = *sd;
+        nd.Format = (DXGI_FORMAT)target;
+        uint64_t b[14];
+        std::memcpy(b, a, sizeof b);
+        b[2] = reinterpret_cast<uint64_t>(&nd);
+        return bc_call(fn, b);
+    }
+    case NK_BC_UNMAP:
+        if (bc_unmap(a)) return 0;
+        break;
+    case NK_BC_COPY:
+        return bc_copy(fn, a);
     case NK_TR_DI: case NK_TR_D: case NK_TR_DII: case NK_TR_DIN: {
         static unsigned long last_frame;
         if (g_frame != last_frame) { last_frame = g_frame; g_draw_no = 0; }
@@ -424,6 +630,24 @@ extern "C" int hp_native_classify(void* self, uint64_t fn) {
     }
     int k;
     if ((k = probe<ID3D11DeviceContext>(self, fn, ctx, 3))) return k;
+    // BC safety net: only on a GPU without BC (set when the device was created, before any of
+    // its methods is called). Otherwise nothing here is classified differently.
+    if (g_bc_missing) {
+        static const Slot dev[] = {
+            { vidx(&ID3D11Device::CreateTexture2D), NK_TEX2D },
+            { vidx(&ID3D11Device::CreateShaderResourceView), NK_SRV },
+        };
+        if ((k = probe<ID3D11Device>(self, fn, dev, 2))) return k;
+        static const Slot use[] = {
+            { vidx(&ID3D11DeviceContext::Map), NK_TR_MAP },
+            { vidx(&ID3D11DeviceContext::Unmap), NK_BC_UNMAP },
+            { vidx(&ID3D11DeviceContext::UpdateSubresource), NK_TR_UPD },
+            { vidx(&ID3D11DeviceContext1::UpdateSubresource1), NK_TR_UPD1 },
+            { vidx(&ID3D11DeviceContext::CopySubresourceRegion), NK_BC_COPY },
+            { vidx(&ID3D11DeviceContext1::CopySubresourceRegion1), NK_BC_COPY },
+        };
+        if ((k = probe<ID3D11DeviceContext1>(self, fn, use, 6))) return k;
+    }
     if (getenv("HP_TEXLOG") || getenv("HP_RESLOG")) {
         static const Slot dev[] = {
             { vidx(&ID3D11Device::CreateTexture2D), NK_TEX2D }, { vidx(&ID3D11Device::CreateTexture1D), NK_TEX1D },
@@ -546,7 +770,12 @@ extern "C" int32_t hp_d3d11_create_device(void* adapter, uint32_t driver, uint32
                                    reinterpret_cast<ID3D11DeviceContext**>(context));
     w64_failure_device(FAILED(hr));
     unsigned fl = 0;
-    if (device && *device) fl = static_cast<ID3D11Device*>(*device)->GetFeatureLevel(), remember_adapter(static_cast<ID3D11Device*>(*device));
+    if (SUCCEEDED(hr) && device && *device) {
+        auto* dev = static_cast<ID3D11Device*>(*device);
+        fl = dev->GetFeatureLevel();
+        remember_adapter(dev);
+        bc_probe(dev);
+    }
     w64_log("[d3d11] D3D11CreateDevice(adapter %p, driver %u, flags %#x, %u levels) -> %#x, feature level %#x",
             adapter, driver, flags, nlevels, unsigned(hr), fl);
     return hr;

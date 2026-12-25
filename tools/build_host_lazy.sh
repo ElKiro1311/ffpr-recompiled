@@ -11,13 +11,13 @@ B=build/host-lazy; mkdir -p $B
 D=build/dxvk-src
 RT="-O1 -g -Wall -Wno-unused-function -Wno-unused-variable -fwrapv -fno-strict-aliasing -ffp-contract=off -mcx16 -DW64_LAZY_JIT=1 -DW64_TOUR -Iruntime/include -Iruntime/src"
 DX="-DDXVK_NATIVE -DDXVK_PLATFORM_LINUX -DNOMINMAX -I$D -I$D/include -I$D/src/util -I$D/include/native -I$D/include/native/windows -I$D/include/native/directx -I$D/generated"
-new=0; for h in runtime/src/*.h runtime/include/*.h; do [ "$h" -nt $B/.stamp ] && new=1; done
+new=0; for h in runtime/src/*.h runtime/include/*.h gfx/*.h; do [ "$h" -nt $B/.stamp ] && new=1; done
 [ -f $B/.stamp ] || new=1
 { for f in runtime/src/*.c runtime/include/eh64.c host/main.c; do
     o=$B/$(basename $f .c).o
     if [ $new = 1 ] || [ ! -f $o ] || [ $f -nt $o ]; then echo "clang $RT -c $f -o $o"; fi
   done
-  for f in gfx/hp_d3d11.cpp; do
+  for f in gfx/hp_d3d11.cpp gfx/bc.cpp; do
     o=$B/$(basename $f .cpp).o
     if [ $new = 1 ] || [ ! -f $o ] || [ $f -nt $o ]; then echo "clang++ -std=c++17 -O1 -g -w $DX -c $f -o $o"; fi
   done; } > $B/todo.txt
