@@ -82,10 +82,10 @@
     <string name="btn_achievements">Logros</string>
     <string name="ach_count">%1$s  ·  %2$d de %3$d</string>
     <string name="ach_open_first">Abre este juego una vez y sus logros aparecerán aquí.</string>
-    <string name="ach_earned">Logro: %1$s</string>
+    <string name="ach_earned">Logro conseguido</string>
     <plurals name="ach_earned_many">
-        <item quantity="one">%d logro conseguido</item>
-        <item quantity="other">%d logros conseguidos</item>
+        <item quantity="one">%d conseguido</item>
+        <item quantity="other">%d conseguidos</item>
     </plurals>
     <string name="ach_story">Historia, parte %1$d</string>
     <string name="ach_all">Consigue todos los demás</string>

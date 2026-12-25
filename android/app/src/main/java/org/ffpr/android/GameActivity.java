@@ -2,6 +2,7 @@ package org.ffpr.android;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.hardware.input.InputManager;
 import android.os.Bundle;
 import android.os.Process;
@@ -14,7 +15,6 @@ import android.view.MotionEvent;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.RelativeLayout;
-import android.widget.Toast;
 
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLControllerManager;
@@ -126,17 +126,21 @@ public class GameActivity extends SDLActivity {
         return false;
     }
 
+    private EarnedNotice earned;
+
     /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named. */
     void achievementEarned(String name, int goal, int count) {
         runOnUiThread(() -> {
-            if (running == null) return;
+            if (running == null || mLayout == null || isDestroyed()) return;
             String text = null;
             if (count == 1) {
                 List<Achievements.Goal> all = Achievements.of(this, running);
-                for (Achievements.Goal g : all) if (g.name.equals(name) && g.goal == goal) text = getString(R.string.ach_earned, Achievements.text(this, all, g));
+                for (Achievements.Goal g : all) if (g.name.equals(name) && g.goal == goal) text = Achievements.text(this, all, g);
             }
+            String heading = getString(text != null ? R.string.ach_earned : R.string.btn_achievements);
             if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
-            Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+            if (earned == null) earned = new EarnedNotice(this, mLayout);
+            earned.say(heading, text);
         });
     }
 
@@ -214,6 +218,9 @@ public class GameActivity extends SDLActivity {
         if (mSurface == null) return;
         running = getIntent().getStringExtra(EXTRA_NAME);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        // (Android paints a strip behind each system bar, and the upper one can stay over the game after the bar has gone)
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
         askFor60Hz();
         showTouchPad();
         if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_DECK, false)) deck = new Deck(this);

@@ -83,10 +83,10 @@
     <string name="btn_achievements">Achievements</string>
     <string name="ach_count">%1$s  ·  %2$d of %3$d</string>
     <string name="ach_open_first">Open this game once and its achievements appear here.</string>
-    <string name="ach_earned">Achievement: %1$s</string>
+    <string name="ach_earned">Achievement earned</string>
     <plurals name="ach_earned_many">
-        <item quantity="one">%d achievement earned</item>
-        <item quantity="other">%d achievements earned</item>
+        <item quantity="one">%d earned</item>
+        <item quantity="other">%d earned</item>
     </plurals>
     <string name="ach_story">Story, part %1$d</string>
     <string name="ach_all">Earn all the others</string>
