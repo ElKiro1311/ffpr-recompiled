@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0-alpha (2026-12-25)
+
+- **Achievements** in the six games: the app now keeps them on your device, says when you earn one and lists them with your
+  progress under **Achievements**, in the list of games. A game's list fills in once you have opened it. This is the work of
+  [@catmona](https://github.com/catmona) ([pull request #3](https://github.com/ElKiro1311/ffpr-recompiled/pull/3)). Thank you!
+- **What only Steam counted starts from zero**: the monsters you have defeated and, in I to III, the gil. The achievements that
+  a save proves arrive when you load it, without playing a scene: we saw that with the saves already on our test console. With a
+  save brought from a PC, they should arrive when you load it too.
+- **They stay in the app**: neither **Copy saves to a folder** nor the RecompLauncher cloud saves take them, they do not reach
+  Steam, and uninstalling the app deletes them.
+- **Tried on one Android console only, an AYN Thor**: installed over 0.4.2 the saves stayed as they were, the six games opened
+  and loaded a save, their achievement lists showed the right counts in English and Spanish and scrolled with the gamepad, and
+  an achievement won in a battle (*Final Fantasy I*) showed its notice and was still earned after reopening the game.
+  **Not tried**: story achievements earned by playing, any other device, or a save just brought from a PC. Please
+  [tell us how it goes](https://github.com/ElKiro1311/ffpr-recompiled/issues).
+
 ## 0.4.2-alpha (2026-12-25)
 
 - **PowerVR graphics chips** (Pixel 10, moto g66j): the games should now open. The app required the compressed textures of

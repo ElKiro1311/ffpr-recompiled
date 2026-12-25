@@ -132,6 +132,13 @@ void w64_failure_away(int away);
 void w64_failure_closed(void);
 extern void (*w64_failure_show)(void);        /* called when there is something to tell the player */
 
+/* ---- progress and achievements (achievements.c): what a Steam client would remember ---- */
+int  w64_stat_get(const char *name, int *value);              /* 0 = it was never set */
+void w64_stat_set(const char *name, int value);
+int  w64_achievement_get(const char *name);
+void w64_achievement_set(const char *name);
+extern void (*w64_achievement_earned)(const char *name, int goal, int count);  /* count = how many at once; the first one is named */
+
 /* ---- strings ---- */
 size_t w16len(const uint16_t *s);
 char  *w16_to_utf8(const uint16_t *s, int len);               /* malloc'd; len<0 = NUL-terminated */

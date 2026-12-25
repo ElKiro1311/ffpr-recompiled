@@ -14,11 +14,13 @@ import android.view.MotionEvent;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.RelativeLayout;
+import android.widget.Toast;
 
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLControllerManager;
 
 import java.io.File;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -122,6 +124,20 @@ public class GameActivity extends SDLActivity {
             if (d != null && !d.isVirtual() && (d.getSources() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) return true;
         }
         return false;
+    }
+
+    /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named. */
+    void achievementEarned(String name, int goal, int count) {
+        runOnUiThread(() -> {
+            if (running == null) return;
+            String text = null;
+            if (count == 1) {
+                List<Achievements.Goal> all = Achievements.of(this, running);
+                for (Achievements.Goal g : all) if (g.name.equals(name) && g.goal == goal) text = getString(R.string.ach_earned, Achievements.text(this, all, g));
+            }
+            if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
+            Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+        });
     }
 
     private PadView touchPad;

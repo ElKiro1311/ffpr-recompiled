@@ -138,6 +138,7 @@ public class Launcher extends Activity {
         importBtn = button(R.string.btn_add_game, v -> pickFolder(PICK_FOLDER));
         row(col, importBtn);
         row(col, button(R.string.btn_saves_in, v -> pickFolder(SAVES_IN)), button(R.string.btn_saves_out, v -> pickFolder(SAVES_OUT)));
+        row(col, button(R.string.btn_achievements, v -> Achievements.choose(this)));
 
         option(col, getString(R.string.opt_low_res, GameActivity.RENDER_MAX), PREF_LOW_RES);
         option(col, getString(R.string.opt_touch_pad), PREF_TOUCH_PAD);

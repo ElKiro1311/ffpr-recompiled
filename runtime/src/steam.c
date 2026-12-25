@@ -3,7 +3,7 @@
  *
  * The games use Steamworks.NET: the C entry points plus the flat API ("SteamAPI_ISteamUtils_GetAppID"),
  * looked up by name. They need a client to start, so this layer answers as an offline one: no cloud, no
- * overlay, achievements accepted and forgotten. W64_STEAM=none answers as if no client were running.
+ * overlay; the progress and the achievements stay on the device (achievements.c). W64_STEAM=none answers as if no client were running.
  * The game files still have to come from the player's own copy; nothing here unlocks or downloads them.
  */
 #include "w64.h"
@@ -182,8 +182,7 @@ static const struct { const char *name; uint64_t r; } flat_const[] = {
     { "ISteamApps_BIsSubscribed", 1 }, { "ISteamApps_BIsSubscribedApp", 1 }, { "ISteamApps_BIsAppInstalled", 1 },
     { "ISteamUser_GetHSteamUser", 1 }, { "ISteamUser_GetSteamID", OFFLINE_STEAMID }, { "ISteamApps_GetAppOwner", OFFLINE_STEAMID },
     { "ISteamController_Init", 1 }, { "ISteamController_Shutdown", 1 }, { "ISteamInput_Init", 1 }, { "ISteamInput_Shutdown", 1 },
-    { "ISteamUserStats_RequestCurrentStats", 1 }, { "ISteamUserStats_SetAchievement", 1 }, { "ISteamUserStats_ClearAchievement", 1 },
-    { "ISteamUserStats_SetStat", 1 }, { "ISteamUserStats_SetStatInt32", 1 }, { "ISteamUserStats_SetStatFloat", 1 }, { "ISteamUserStats_SetStat0", 1 },
+    { "ISteamUserStats_RequestCurrentStats", 1 }, { "ISteamUserStats_ClearAchievement", 1 },
     { "ISteamUserStats_StoreStats", 1 }, { "ISteamUserStats_ResetAllStats", 1 }, { "ISteamUserStats_IndicateAchievementProgress", 1 },
     { "ISteamUtils_GetConnectedUniverse", 1 }, { "ISteamUtils_GetCurrentBatteryPower", 255 }, { 0 } };
 static void flat(CPU *c)
@@ -199,8 +198,11 @@ static void flat(CPU *c)
     else if (!strcmp(s, "ISteamUtils_GetServerRealTime")) r = (uint64_t)time(NULL);
     else if (!strcmp(s, "ISteamUtils_GetIPCountry")) r = (uint64_t)(uintptr_t)"US";
     else if (!strcmp(s, "ISteamFriends_GetPersonaName")) r = (uint64_t)(uintptr_t)"Player";
-    else if (!strncmp(s, "ISteamUserStats_GetStat", 23)) { if (A(2)) wr32(A(2), 0); r = 1; }
-    else if (!strcmp(s, "ISteamUserStats_GetAchievement")) { if (A(2)) wr8(A(2), 0); r = 1; }
+    /* (the whole numbers; the games never use the ones for float, GetStat0 and SetStat0) */
+    else if (!strcmp(s, "ISteamUserStats_GetStat")) { int v = 0; r = (uint64_t)w64_stat_get(AS(1), &v); if (A(2)) wr32(A(2), (uint32_t)v); }
+    else if (!strcmp(s, "ISteamUserStats_SetStat")) { w64_stat_set(AS(1), (int)AU(2)); r = 1; }
+    else if (!strcmp(s, "ISteamUserStats_GetAchievement")) { if (A(2)) wr8(A(2), (uint8_t)w64_achievement_get(AS(1))); r = 1; }
+    else if (!strcmp(s, "ISteamUserStats_SetAchievement")) { w64_achievement_set(AS(1)); r = 1; }
     else for (int i = 0; flat_const[i].name; i++) if (!strcmp(s, flat_const[i].name)) { r = flat_const[i].r; break; }
     if (w64_trace) w64_log("[steam] %s -> %#llx", s, (unsigned long long)r);
     RET(r);
