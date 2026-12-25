@@ -16,6 +16,7 @@
     <string name="err_no_saves_here">Todavía no hay partidas.</string>
     <string name="opt_low_res">Menos resolución (máximo %1$d píxeles de ancho)</string>
     <string name="opt_touch_pad">Mostrar siempre el mando en pantalla (si no, solo cuando no hay ningún mando conectado)</string>
+    <string name="opt_notice_top">Mostrar los logros conseguidos arriba a la derecha (si no, abajo a la derecha)</string>
     <string name="opt_deck">Modo de dos pantallas</string>
     <string name="opt_deck_help">El juego en la pantalla de arriba; el mapa, tu grupo, los objetos y las ayudas en la otra. Vale para los seis juegos. Elígelo antes de abrir uno.</string>
     <string name="deck_map">Mapa</string>

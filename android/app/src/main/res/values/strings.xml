@@ -17,6 +17,7 @@
     <string name="err_no_saves_here">There are no saves yet.</string>
     <string name="opt_low_res">Lower resolution (max. %1$d px wide)</string>
     <string name="opt_touch_pad">Always show the on-screen controls (without this, only while no gamepad is connected)</string>
+    <string name="opt_notice_top">Show earned achievements at the top right (without this, at the bottom right)</string>
     <string name="opt_deck">Dual-screen mode</string>
     <string name="opt_deck_help">The game on the top screen; the map, your party, the items and the boosts on the other one. For all six games. Choose it before opening one.</string>
     <string name="deck_map">Map</string>

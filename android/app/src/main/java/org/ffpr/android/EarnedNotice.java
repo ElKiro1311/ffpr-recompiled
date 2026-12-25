@@ -14,7 +14,7 @@ import android.widget.TextView;
 
 import java.util.ArrayDeque;
 
-/** Says in the top right corner of the game that an achievement has been earned. It takes neither the touches nor the focus. */
+/** Says in a corner of the game, on the right, that an achievement has been earned. It takes neither the touches nor the focus. */
 final class EarnedNotice extends LinearLayout {
     private static final int SLIDE_MS = 300, STAY_MS = 5000;
 
@@ -25,12 +25,12 @@ final class EarnedNotice extends LinearLayout {
     private final Runnable leave = this::leave;
 
     /** Its sizes follow the width of the game, as those of the game's own windows do. */
-    EarnedNotice(Context c, ViewGroup game) {
+    EarnedNotice(Context c, ViewGroup game, boolean top) {
         super(c);
         float u = game.getWidth() / 480f;
         int pad = Math.round(5 * u), icon = Math.round(16 * u), margin = Math.round(8 * u), widest = game.getWidth() / 3;
         away = widest + margin;
-        setPadding(0, margin, margin, 0);
+        setPadding(0, top ? margin : 0, margin, top ? 0 : margin);
         setClipToPadding(false);
         // WHY: Android works out at layout time what covers the game's surface. This view stays in its place and counts as drawn
         // while the box inside slides; if it slid itself, it would be laid out off the screen and never be seen.
@@ -56,7 +56,7 @@ final class EarnedNotice extends LinearLayout {
         text = line(lines, 8.5f * u, Color.WHITE, widest - icon - 3 * pad);
 
         RelativeLayout.LayoutParams at = new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        at.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        at.addRule(top ? RelativeLayout.ALIGN_PARENT_TOP : RelativeLayout.ALIGN_PARENT_BOTTOM);
         at.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
         game.addView(this, at);
     }

@@ -139,7 +139,7 @@ public class GameActivity extends SDLActivity {
             }
             String heading = getString(text != null ? R.string.ach_earned : R.string.btn_achievements);
             if (text == null) text = getResources().getQuantityString(R.plurals.ach_earned_many, count, count);
-            if (earned == null) earned = new EarnedNotice(this, mLayout);
+            if (earned == null) earned = new EarnedNotice(this, mLayout, getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_NOTICE_TOP, false));
             earned.say(heading, text);
         });
     }
