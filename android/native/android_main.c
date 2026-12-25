@@ -360,6 +360,29 @@ static void game_failed(void)
     (*env)->DeleteLocalRef(env, cls);
     (*env)->DeleteLocalRef(env, act);
 }
+/* ---- an achievement: GameActivity says so (runtime/src/achievements.c) ---- */
+static uint32_t g_earned_event;
+static void achievement_earned(const char *name, int goal, int count)      /* (a thread of the game, as above) */
+{
+    SDL_Event e = { .user = { .type = g_earned_event, .code = count, .data1 = strdup(name), .data2 = (void *)(intptr_t)goal } };
+    if (!SDL_PushEvent(&e)) free(e.user.data1);
+}
+static void achievement_earned_java(char *name, int goal, int count)
+{
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    jobject act = SDL_GetAndroidActivity();
+    if (env && act && name) {
+        jclass cls = (*env)->GetObjectClass(env, act);
+        jmethodID m = (*env)->GetMethodID(env, cls, "achievementEarned", "(Ljava/lang/String;II)V");
+        jstring s = (*env)->NewStringUTF(env, name);
+        if (m && s) (*env)->CallVoidMethod(env, act, m, s, (jint)goal, (jint)count);
+        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+        (*env)->DeleteLocalRef(env, s);
+        (*env)->DeleteLocalRef(env, cls);
+    }
+    if (env && act) (*env)->DeleteLocalRef(env, act);
+    free(name);
+}
 typedef struct { int n; uint16_t s[]; } text_t;
 static void *text_thread(void *arg)
 {
@@ -512,6 +535,8 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
     pad_publish();
     g_text_event = SDL_RegisterEvents(1);
     w64_text_input = text_input;
+    g_earned_event = SDL_RegisterEvents(1);
+    w64_achievement_earned = achievement_earned;
 
     pthread_attr_t at;
     pthread_attr_init(&at);
@@ -551,6 +576,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
             break;
         default:
             if (e.type == g_text_event) text_input_java(e.user.code);
+            else if (e.type == g_earned_event) achievement_earned_java(e.user.data1, (int)(intptr_t)e.user.data2, e.user.code);
             break;
         }
     }

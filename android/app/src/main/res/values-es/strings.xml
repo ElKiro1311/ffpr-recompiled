@@ -66,4 +66,46 @@
     <string name="text_hint">Escribe el nombre</string>
     <string name="btn_about">Acerca de y licencias</string>
     <string name="about">Proyecto de aficionados, no oficial, sin relación con Square Enix. La app no lleva archivos ni código de los juegos: cada persona usa su propia copia de PC.\n\nFINAL FANTASY es una marca de Square Enix. Unity es una marca de Unity Technologies.\n\nEsta app es posible gracias a software libre. Estos son sus avisos, en el inglés original:</string>
+    <string name="btn_achievements">Logros</string>
+    <string name="ach_count">%1$s  ·  %2$d de %3$d</string>
+    <string name="ach_open_first">Abre este juego una vez y sus logros aparecerán aquí.</string>
+    <string name="ach_earned">Logro: %1$s</string>
+    <plurals name="ach_earned_many">
+        <item quantity="one">%d logro conseguido</item>
+        <item quantity="other">%d logros conseguidos</item>
+    </plurals>
+    <string name="ach_story">Historia, parte %1$d</string>
+    <string name="ach_all">Consigue todos los demás</string>
+    <string name="ach_gil">Consigue %1$s guiles en total</string>
+    <string name="ach_monsters">Derrota a %1$s monstruos</string>
+    <string name="ach_bestiary">Completa %1$s fichas del bestiario</string>
+    <string name="ach_chests">Abre %1$s cofres</string>
+    <string name="ach_places">Visita todos los lugares de los mapas</string>
+    <string name="ach_level">Sube a todo el grupo al nivel %1$s</string>
+    <string name="ach_puzzle">Juega al rompecabezas oculto</string>
+    <string name="ach_words">Aprende todas las palabras clave</string>
+    <string name="ach_weapon_skill">Sube una habilidad de arma a 16</string>
+    <string name="ach_spell_skill">Sube un hechizo a 16</string>
+    <string name="ach_job_level">Sube un oficio al nivel %1$s</string>
+    <plurals name="ach_jobs">
+        <item quantity="one">Domina %d oficio</item>
+        <item quantity="other">Domina %d oficios</item>
+    </plurals>
+    <string name="ach_hidden_items">Encuentra todos los objetos ocultos</string>
+    <string name="ach_sealed">Consigue todas las armas selladas</string>
+    <string name="ach_summons">Aprende todas las invocaciones que no son secretas</string>
+    <string name="ach_all_summons">Aprende todas las invocaciones</string>
+    <string name="ach_secret_summons">Aprende todas las invocaciones secretas</string>
+    <string name="ach_secret_job">Consigue el oficio secreto</string>
+    <string name="ach_defeat">Derrota a %1$s</string>
+    <string name="ach_blue_magic">Aprende %1$s técnicas de los enemigos</string>
+    <string name="ach_piano">Domina el piano</string>
+    <string name="ach_coliseum">Gana 10 combates en el coliseo</string>
+    <string name="ach_tools">Consigue todas las herramientas del mecánico</string>
+    <string name="ach_magicite">Consigue %1$s magicitas</string>
+    <string name="ach_blitz">Aprende todas las técnicas de Blitz</string>
+    <string name="ach_bushido">Aprende todas las técnicas de Bushido</string>
+    <string name="ach_leap">Aprende %1$s técnicas con Leap</string>
+    <string name="ach_slot">Consigue Joker\'s Death con Slot</string>
+    <string name="ach_auction">Gana algo en la subasta</string>
 </resources>

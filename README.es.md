@@ -55,6 +55,11 @@ Android borra con ella sus juegos y sus partidas.
 configurar nada: la app lleva la «puerta de partidas» de RecompLauncher, que deja solo a RecompLauncher (comprueba su nombre y su
 firma) copiar las partidas de los seis juegos, y nada más, mientras no hay ningún juego abierto.
 
+**Logros.** La app guarda en el aparato los logros de los seis juegos, avisa cuando consigues uno y los enseña con tu progreso en
+**Logros**. Las metas son las del propio juego. Con una partida traída de un PC, los que la partida demuestra llegan al
+cargarla o tras su siguiente escena. Lo que solo contaba Steam, los monstruos derrotados y (del I al III) los guiles, empieza de cero.
+Desinstalar la app los borra, y **Copiar partidas a una carpeta** no se los lleva.
+
 **Controles.** Los mandos funcionan, y los juegos dibujan los botones del que uses. Sin mando aparece uno en la pantalla, y los
 menús se pueden tocar: el primer toque elige y el segundo acepta.
 
@@ -72,7 +77,7 @@ Los juegos siguen el idioma del aparato, entre los doce que tienen. La app está
 ## Problemas conocidos
 
 - Probado en un solo aparato. Se agradecen avisos de otros, sobre todo de los que no llevan gráficos Adreno.
-- Sin logros ni Steam Cloud: los juegos funcionan como en un PC sin Steam. Las partidas en la nube de RecompLauncher sí funcionan.
+- Sin Steam Cloud, y los logros que consigues aquí no llegan a Steam. Las partidas en la nube de RecompLauncher sí funcionan.
 - La lista de partidas puede mostrar la fecha de hoy en una partida guardada en un PC con otra configuración regional. Los juegos leen
   esa fecha en el formato de la región actual. La partida está bien.
 

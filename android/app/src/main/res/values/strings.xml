@@ -67,4 +67,46 @@
     <string name="text_hint">Type the name</string>
     <string name="btn_about">About and licences</string>
     <string name="about">An unofficial fan project, not affiliated with or endorsed by Square Enix. The app contains no files and no code from the games: everyone uses their own PC copy.\n\nFINAL FANTASY is a trademark of Square Enix. Unity is a trademark of Unity Technologies.\n\nThis app is possible thanks to open-source software. These are its notices:</string>
+    <string name="btn_achievements">Achievements</string>
+    <string name="ach_count">%1$s  ·  %2$d of %3$d</string>
+    <string name="ach_open_first">Open this game once and its achievements appear here.</string>
+    <string name="ach_earned">Achievement: %1$s</string>
+    <plurals name="ach_earned_many">
+        <item quantity="one">%d achievement earned</item>
+        <item quantity="other">%d achievements earned</item>
+    </plurals>
+    <string name="ach_story">Story, part %1$d</string>
+    <string name="ach_all">Earn all the others</string>
+    <string name="ach_gil">Get %1$s gil in total</string>
+    <string name="ach_monsters">Defeat %1$s monsters</string>
+    <string name="ach_bestiary">Fill in %1$s entries of the bestiary</string>
+    <string name="ach_chests">Open %1$s chests</string>
+    <string name="ach_places">Visit every place on the maps</string>
+    <string name="ach_level">Get the whole party to level %1$s</string>
+    <string name="ach_puzzle">Play the hidden puzzle</string>
+    <string name="ach_words">Learn all the key words</string>
+    <string name="ach_weapon_skill">Raise one weapon skill to 16</string>
+    <string name="ach_spell_skill">Raise one spell to 16</string>
+    <string name="ach_job_level">Raise one job to level %1$s</string>
+    <plurals name="ach_jobs">
+        <item quantity="one">Master %d job</item>
+        <item quantity="other">Master %d jobs</item>
+    </plurals>
+    <string name="ach_hidden_items">Find all the hidden items</string>
+    <string name="ach_sealed">Get all the sealed weapons</string>
+    <string name="ach_summons">Learn all the summons that are not secret</string>
+    <string name="ach_all_summons">Learn all the summons</string>
+    <string name="ach_secret_summons">Learn all the secret summons</string>
+    <string name="ach_secret_job">Get the secret job</string>
+    <string name="ach_defeat">Defeat %1$s</string>
+    <string name="ach_blue_magic">Learn %1$s techniques from the enemies</string>
+    <string name="ach_piano">Master the piano</string>
+    <string name="ach_coliseum">Win 10 battles in the coliseum</string>
+    <string name="ach_tools">Get all the tools of the machinist</string>
+    <string name="ach_magicite">Get %1$s pieces of magicite</string>
+    <string name="ach_blitz">Learn all the Blitz techniques</string>
+    <string name="ach_bushido">Learn all the Bushido techniques</string>
+    <string name="ach_leap">Learn %1$s techniques with Leap</string>
+    <string name="ach_slot">Get Joker\'s Death with Slot</string>
+    <string name="ach_auction">Win something at the auction</string>
 </resources>

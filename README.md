@@ -55,6 +55,11 @@ Android deletes its games and saves with it.
 the app has RecompLauncher's save door, which lets RecompLauncher alone (it checks its name and signature) copy the saves of the
 six games, and nothing else, while no game is open.
 
+**Achievements.** The app keeps the achievements of the six games on the device, says when you earn one, and lists them with your
+progress in **Achievements**. The goals are the game's own. With a save brought from a PC, the ones that the save proves arrive
+when you load it or after its next scene. What only Steam counted, the defeated monsters and (in I to III) the gil, starts from
+zero. Uninstalling the app deletes them, and **Copy saves to a folder** does not take them.
+
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
 
@@ -71,7 +76,7 @@ The games follow the language of the device, among the twelve that they have. Th
 ## Known issues
 
 - One device tested. Reports from others are welcome, above all from those without an Adreno graphics chip.
-- No Steam achievements or Steam Cloud: the games run as they do on a PC without Steam. RecompLauncher's cloud saves do work.
+- No Steam Cloud, and what is earned here does not reach Steam. RecompLauncher's cloud saves do work.
 - The list of saves can show today's date on a save made by a PC with other regional settings. The games read that date in the
   format of the current region. The save itself is fine.
 
