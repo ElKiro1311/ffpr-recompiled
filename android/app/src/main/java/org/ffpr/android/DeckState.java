@@ -32,6 +32,8 @@ final class DeckState {
     final List<Town> towns = new ArrayList<>();
     /** The picture of the map (0 = none), its size, where the party is on it and which way it looks; scale = its pixels per pixel of the game. */
     int picture, mapW, mapH;
+    /** The game's own number of that map. */
+    int mapId;
     float x, y, dx, dy, scale = 1;
     final List<Boost> boosts = new ArrayList<>();
     /** The game's own words: "hp", "mp", "lv" (empty in FF II, which has no levels), "gil", "keys", and the multipliers: "x0", "x0.5"… */
@@ -52,6 +54,7 @@ final class DeckState {
         JSONObject m = o.optJSONObject("map");
         if (m != null) {
             s.picture = m.getInt("pic");
+            s.mapId = m.optInt("id");
             s.mapW = m.getInt("w");
             s.mapH = m.getInt("h");
             s.scale = (float) m.getDouble("k");

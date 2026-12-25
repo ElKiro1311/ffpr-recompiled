@@ -49,7 +49,7 @@ import java.util.List;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_DECK = "second_screen", PREF_LAST = "last", PREF_TREE = "tree";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LAST = "last", PREF_TREE = "tree";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */
@@ -95,17 +95,31 @@ public class Launcher extends Activity {
         col.addView(c);
     }
 
-    /** The dual-screen mode, off until the player turns it on: above the games, to choose it before adding or opening one. */
-    private void dualScreen(LinearLayout col) {
+    /** Something big that is off until the player turns it on: above the games, to choose it before adding or opening one. */
+    private Switch mode(LinearLayout col, int label, int help, String pref) {
         Switch s = new Switch(this);
-        s.setText(R.string.opt_deck);
+        s.setText(label);
         s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         s.setTextColor(FG);
         s.setPadding(dp(4), dp(12), dp(4), 0);
-        s.setChecked(prefs().getBoolean(PREF_DECK, false));
-        s.setOnCheckedChangeListener((v, on) -> prefs().edit().putBoolean(PREF_DECK, on).apply());
+        s.setChecked(prefs().getBoolean(pref, false));
+        s.setOnCheckedChangeListener((v, on) -> prefs().edit().putBoolean(pref, on).apply());
         col.addView(s);
-        col.addView(text(getString(R.string.opt_deck_help), 13, DIM, 0));
+        col.addView(text(getString(help), 13, DIM, 0));
+        return s;
+    }
+    /** The dual-screen mode and, only while it is on, the guide: it lives on that screen. */
+    private void dualScreen(LinearLayout col) {
+        Switch deck = mode(col, R.string.opt_deck, R.string.opt_deck_help, PREF_DECK);
+        LinearLayout guide = new LinearLayout(this);
+        guide.setOrientation(LinearLayout.VERTICAL);
+        guide.setVisibility(deck.isChecked() ? View.VISIBLE : View.GONE);
+        mode(guide, R.string.opt_guide, R.string.opt_guide_help, PREF_GUIDE);
+        col.addView(guide);
+        deck.setOnCheckedChangeListener((v, on) -> {
+            prefs().edit().putBoolean(PREF_DECK, on).apply();
+            guide.setVisibility(on ? View.VISIBLE : View.GONE);
+        });
     }
 
     @Override protected void onCreate(Bundle b) {
