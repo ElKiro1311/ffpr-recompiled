@@ -17,6 +17,7 @@ import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
@@ -60,6 +61,7 @@ final class DeckView extends View {
     private final OverScroller scroller;
     private final GestureDetector touch;
     private final GuideView guide;
+    private volatile boolean guideFailed;           // the reader looks at it too
 
     private DeckState now = new DeckState();
     private List<DeckState.Item> items = new ArrayList<>(), keys = new ArrayList<>();
@@ -148,7 +150,14 @@ final class DeckView extends View {
         r.inset(-edge, -edge);
         return r.intersect(0, 0, w, h) ? r : new Rect(0, 0, w, h);
     }
+    /** Nothing of the guide from here on: its data are not what they should be. */
+    void guideOff() {
+        showGuide(new Guide.Screen());
+        guideFailed = true;
+    }
+    boolean guideFailed() { return guideFailed; }
     void showGuide(Guide.Screen s) {
+        if (guideFailed) return;
         guide.show(s);
         if (tab == GUIDE && !s.ready) tab = MAP;
         invalidate();
@@ -253,6 +262,18 @@ final class DeckView extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
+        int saved = c.getSaveCount();
+        try {
+            drawAll(c);
+        } catch (RuntimeException e) {
+            if (!guide.ready()) throw e;
+            Log.w(Deck.TAG, "the guide is off, it cannot be drawn: " + e);
+            c.restoreToCount(saved);
+            guideOff();
+            drawAll(c);
+        }
+    }
+    private void drawAll(Canvas c) {
         c.drawColor(Color.BLACK);
         buttons.clear();
         orders.clear();
