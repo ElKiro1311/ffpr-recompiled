@@ -335,6 +335,116 @@ final class GuideArt {
             kdk..kddk..kdk.
             .k....kk....k..""";
     /** How a place is drawn on the way back, by the number in the data. */
+    /** The friend of the guide: awake on the signpost of the nudge, asleep when nothing can be missed. */
+    static final String AWAKE = """
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWGGGWGGGWWSsk
+            kSWGGwkWwkGGWSsk
+            kSWGGkkqkkGGWSsk
+            kSWWGGqqqGGWWSsk
+            kSSWWWWqWWWWSSsk
+            .kSSSWWWWWSSSsk.
+            kdsSSSSSSSSSssdk
+            kdsSdSSdSSdSssdk
+            kddsSSdSSdSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String ASLEEP = """
+            ................
+            ..kk........kk..
+            .kSsk......ksSk.
+            .kSSskkkkkksSSk.
+            .kSSSsssssSSSSk.
+            kSSWWSSSSSWWSSsk
+            kSWWWWWSWWWWWSsk
+            kSWWWWWWWWWWWSsk
+            kSWkWWkWkWWkWSsk
+            kSWWkkWqWkkWWSsk
+            kSSWWWqqqWWWSSsk
+            kdSSSWWqWWSSSsdk
+            kddsSSSSSSSSsddk
+            kddsSdSSdSSdsddk
+            kdddsSSdSSdsdddk
+            .kddssSSSSssddk.
+            ..kkdkqkkqkdkk..
+            ....kqqkkqqk....""";
+    static final String DREAM = """
+            WWWWW...
+            ...W....
+            ..W.....
+            .W...WWW
+            WWWWW.W.
+            .....W..
+            .....WWW""";
+    static final String LANTERN = """
+            ...kkkk...
+            ..kgkkgk..
+            ..kk..kk..
+            .kkkkkkkk.
+            kggggggggk
+            .kLLLLLLk.
+            .kLGGGGLk.
+            .kLGwwGLk.
+            .kLGwwGLk.
+            .kGGLLGGk.
+            .kqGGGGqk.
+            kggggggggk
+            .kkkkkkkk.""";
+    static final String POST = """
+            ...........kk...........
+            .....kkkkkkggkkkkkk.....
+            ....kLLLLLLLLLLLLLLk....
+            ..kkGGGGGGGGGGGGGGGk....
+            .kGGGGGGGGGGGGGGGGGk....
+            .kGGGqqqGqqqqGqqGGGk....
+            ..kkGGGGGGGGGGGGGGGk....
+            ....kqqqqqqqqqqqqqqk....
+            .....kkkkkkggkkkkkk.....
+            ..........kggk..........
+            .....kkkkkkggkkkkkk.....
+            ....kLLLLLLLLLLLLLLk....
+            ....kGGGGGGGGGGGGGGGkk..
+            ....kGGGGGGGGGGGGGGGGGk.
+            ....kGGGqqqqGqqGqqqGGGk.
+            ....kGGGGGGGGGGGGGGGkk..
+            ....kqqqqqqqqqqqqqqk....
+            .....kkkkkkggkkkkkk.....
+            ..........kggk..........
+            ..........kgqk..........
+            ..........kggk..........
+            ..........kggk..........
+            ..........kqgk..........
+            ..........kggk..........
+            ..........kggk..........
+            ..........kgqk..........
+            ..........kggk..........
+            ..........kggk..........
+            ...d......kggk..........
+            ...d.d....kqgk......d...
+            .d.dd..d..kggk..d..dd.d.
+            ..ddd.dd.kkggkk.dd.ddd..
+            .mdmdmdmdmmmmmmdmdmdmdm.""";
+    static final String STAIRS = """
+            .........www
+            .........wSS
+            .........wSS
+            ......wwwwSS
+            ......wSSSSS
+            ......wSSSSs
+            ...wwwwSSSSs
+            ...wSSSSSSss
+            ...wSSSSSSss
+            wwwwSSSSSsss
+            wSSSSSSSssss
+            wSSSSSSsssss""";
     private static final String[] PLACES = { PLAIN, TOWN, CASTLE, CAVE, TOWER, FALLS, SHRINE };
 
     private static final Map<String, Bitmap> made = new HashMap<>();

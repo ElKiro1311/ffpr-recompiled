@@ -136,17 +136,22 @@
         <item quantity="other">%d chests</item>
     </plurals>
     <string name="guide_found">%1$d of %2$d found</string>
+    <plurals name="guide_found_later">
+        <item quantity="one">%1$d of %2$d found, %3$d opens later</item>
+        <item quantity="other">%1$d of %2$d found, %3$d open later</item>
+    </plurals>
     <string name="guide_of">%1$d of %2$d</string>
+    <string name="guide_of_later">%1$d of %2$d, %3$d later</string>
     <string name="guide_of_chests">%1$d of %2$d chests</string>
     <string name="guide_where">Show where</string>
-    <string name="guide_where_help">Says if it is on this floor</string>
+    <string name="guide_where_help">Tells you which floor</string>
     <string name="guide_mark">Show on map</string>
     <string name="guide_mark_help">Marks the exact spots</string>
     <string name="guide_mark_far">The map can mark a chest once you are on its floor.</string>
     <string name="guide_unmark">Hide marks</string>
-    <string name="guide_this_floor">This floor:</string>
-    <string name="guide_other_floor">Another floor:</string>
-    <string name="guide_other_floors">Other floors:</string>
+    <string name="guide_this_floor">On this floor</string>
+    <string name="guide_other_floor">On another floor</string>
+    <string name="guide_other_floors">On other floors</string>
     <string name="guide_none">none</string>
     <string name="guide_on_floors">%1$s on %2$d floors</string>
     <string name="guide_here">%d here</string>
@@ -158,8 +163,6 @@
     <string name="guide_stuck">Stuck?</string>
     <string name="guide_nudge">Show a nudge</string>
     <string name="guide_nudge_close">Close the nudge</string>
-    <string name="guide_step">Step %1$d of 2</string>
-    <string name="guide_answer">The answer itself</string>
     <string name="guide_tell">Tell me the place</string>
     <string name="guide_tell_help">This gives it away</string>
     <string name="guide_back">Look back</string>
@@ -177,7 +180,7 @@
         <item quantity="one">%d chest is still there</item>
         <item quantity="other">%d chests are still there</item>
     </plurals>
-    <string name="guide_can_open_sub">You can still open what is left.</string>
+    <string name="guide_can_get_sub">You can still get what is left.</string>
     <string name="guide_all_found">Nothing missed here.</string>
     <string name="guide_settings">Guide settings</string>
     <string name="guide_how_much">How much to show</string>
@@ -186,8 +189,19 @@
     <string name="guide_hints">Hints</string>
     <string name="guide_hints_help">Counts first.\nMore if you ask.</string>
     <string name="guide_everything">Everything</string>
-    <string name="guide_everything_help">Exact spots,\nunasked.</string>
+    <string name="guide_everything_help">Exact spots and\ntotals, unasked.</string>
     <string name="guide_text">Text size</string>
     <string name="guide_normal">Normal</string>
     <string name="guide_large">Large</string>
+    <plurals name="guide_go_back">
+        <item quantity="one">You can go back for it.</item>
+        <item quantity="other">You can go back for them.</item>
+    </plurals>
+    <string name="guide_on_this_floor">%1$s on this floor</string>
+    <string name="guide_on_other_floor">%1$s on another floor</string>
+    <string name="guide_on_other_floors">%1$s on other floors</string>
+    <string name="guide_mark_rest">The others once you are on their floor.</string>
+    <string name="guide_first">A nudge</string>
+    <string name="guide_second">The answer</string>
+    <string name="guide_still_stuck">Still stuck?</string>
 </resources>

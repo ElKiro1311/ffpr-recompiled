@@ -135,17 +135,22 @@
         <item quantity="other">%d cofres</item>
     </plurals>
     <string name="guide_found">%1$d de %2$d abiertos</string>
+    <plurals name="guide_found_later">
+        <item quantity="one">%1$d de %2$d abiertos, %3$d más adelante</item>
+        <item quantity="other">%1$d de %2$d abiertos, %3$d más adelante</item>
+    </plurals>
     <string name="guide_of">%1$d de %2$d</string>
+    <string name="guide_of_later">%1$d de %2$d, %3$d más tarde</string>
     <string name="guide_of_chests">%1$d de %2$d cofres</string>
     <string name="guide_where">Mostrar dónde</string>
-    <string name="guide_where_help">Dice si está en este piso</string>
+    <string name="guide_where_help">Te dice en qué piso</string>
     <string name="guide_mark">Ver en el mapa</string>
     <string name="guide_mark_help">Marca el sitio exacto</string>
     <string name="guide_mark_far">El mapa puede marcar un cofre cuando estés en su piso.</string>
     <string name="guide_unmark">Quitar marcas</string>
-    <string name="guide_this_floor">Este piso:</string>
-    <string name="guide_other_floor">Otro piso:</string>
-    <string name="guide_other_floors">Otros pisos:</string>
+    <string name="guide_this_floor">En este piso</string>
+    <string name="guide_other_floor">En otro piso</string>
+    <string name="guide_other_floors">En otros pisos</string>
     <string name="guide_none">ninguno</string>
     <string name="guide_on_floors">%1$s en %2$d pisos</string>
     <string name="guide_here">%d aquí</string>
@@ -157,12 +162,10 @@
     <string name="guide_stuck"></string>
     <string name="guide_nudge">Ver una pista</string>
     <string name="guide_nudge_close">Cerrar la pista</string>
-    <string name="guide_step">Paso %1$d de 2</string>
-    <string name="guide_answer">La respuesta</string>
     <string name="guide_tell">Dime el lugar</string>
     <string name="guide_tell_help">Esto lo desvela</string>
-    <string name="guide_back">Lo pasado</string>
-    <string name="guide_back_title">Lo pasado</string>
+    <string name="guide_back">Mirar atrás</string>
+    <string name="guide_back_title">Mirar atrás</string>
     <string name="guide_you">Estás aquí</string>
     <plurals name="guide_later">
         <item quantity="one">%d cofre de aquí se abre más adelante en la historia.</item>
@@ -176,7 +179,7 @@
         <item quantity="one">Queda %d cofre allí</item>
         <item quantity="other">Quedan %d cofres allí</item>
     </plurals>
-    <string name="guide_can_open_sub">Todavía puedes abrir lo que queda.</string>
+    <string name="guide_can_get_sub">Todavía puedes conseguir lo que queda.</string>
     <string name="guide_all_found">Aquí no te dejaste nada.</string>
     <string name="guide_settings">Ajustes de la guía</string>
     <string name="guide_how_much">Cuánto mostrar</string>
@@ -185,8 +188,19 @@
     <string name="guide_hints">Pistas</string>
     <string name="guide_hints_help">Primero números.\nMás si lo pides.</string>
     <string name="guide_everything">Todo</string>
-    <string name="guide_everything_help">Sitios exactos,\nsin pedirlo.</string>
+    <string name="guide_everything_help">Sitios exactos y totales, sin pedirlo.</string>
     <string name="guide_text">Tamaño del texto</string>
     <string name="guide_normal">Normal</string>
     <string name="guide_large">Grande</string>
+    <plurals name="guide_go_back">
+        <item quantity="one">Puedes volver a por lo que queda.</item>
+        <item quantity="other">Puedes volver a por lo que queda.</item>
+    </plurals>
+    <string name="guide_on_this_floor">%1$s en este piso</string>
+    <string name="guide_on_other_floor">%1$s en otro piso</string>
+    <string name="guide_on_other_floors">%1$s en otros pisos</string>
+    <string name="guide_mark_rest">Los demás, cuando estés en su piso.</string>
+    <string name="guide_first">Una pista</string>
+    <string name="guide_second">La respuesta</string>
+    <string name="guide_still_stuck">¿Sigues sin verlo?</string>
 </resources>

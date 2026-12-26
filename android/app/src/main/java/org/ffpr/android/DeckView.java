@@ -314,10 +314,13 @@ final class DeckView extends View {
         else if (tab == HELPS) drawHelps(c);
         else drawItems(c, tab == ITEMS ? items : keys);
         if (tab == GUIDE) {
-            fill.setColor(Color.argb(128, 4, 6, 30));
-            c.drawRoundRect(body, 1.4f * u, 1.4f * u, fill);
-            box(c, note, 5, false, true);
+            box(c, note, 5);
             guide.note(c, note, guideScale());
+            if (now.state != DeckState.BATTLE) {
+                float k = Math.round(5 * guideScale()), x = note.right - 22 * k;
+                GuideArt.draw(c, GuideArt.ASLEEP, k, x, note.top - 17 * k, 1);
+                GuideArt.draw(c, GuideArt.DREAM, Math.round(3 * guideScale()), x + 12 * k, note.top - 24 * k, 0.8f);
+            }
         }
         drawBar(c);
     }
@@ -579,7 +582,11 @@ final class DeckView extends View {
 
     // ---- the player's finger ----
 
-    @Override public boolean onTouchEvent(MotionEvent e) { return touch.onTouchEvent(e); }
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        boolean taken = touch.onTouchEvent(e);
+        if (tab == GUIDE && (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL)) guide.settle();
+        return taken;
+    }
 
     private void tap(float tx, float ty) {
         for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).contains(tx, ty)) { order(orders.get(i)); return; }
