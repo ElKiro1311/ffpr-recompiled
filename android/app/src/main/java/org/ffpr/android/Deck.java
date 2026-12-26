@@ -17,8 +17,6 @@ import android.view.WindowManager;
 import org.json.JSONException;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -152,17 +150,14 @@ final class Deck implements DisplayManager.DisplayListener {
         private final boolean guided;
         /** null: not wanted, or this game has none. */
         private Guide guide;
-        private final File kept;
         private String guideNow, guideAreas;
         private int guideLevel;
-        private long keptAt;
 
         Reader(Activity a, DeckView v, Handler h, boolean g) {
             guided = g;
             app = a.getApplicationContext();
             view = v;
             handler = h;
-            kept = new File(Games.userDir(a, String.valueOf(GameActivity.running)), "achievements.txt");
         }
 
         private static String text(InputStream from) throws IOException {
@@ -185,23 +180,14 @@ final class Deck implements DisplayManager.DisplayListener {
                 Log.w(TAG, "the guide is not understood", e);
             }
         }
-        /** Works out the guide again when the game, the player's choice or the achievements have something new. */
+        /** Works out the guide again when the game or the player's choice has something new. */
         private void readGuide(boolean again) throws JSONException {
             if (guide == null) return;
             byte[] b = nativeRead(2, again);
             int level = app.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getInt(DeckView.PREF_LEVEL, Guide.HINTS);
-            long at = kept.lastModified();
             if (b != null) guideNow = new String(b, StandardCharsets.UTF_8);
-            if (guideNow != null && (b != null || level != guideLevel || at != keptAt)) {
-                if (at != keptAt) {
-                    try {
-                        guide.goals(text(new FileInputStream(kept)));
-                    } catch (IOException | NumberFormatException e) {
-                        Log.w(TAG, "goals not read", e);
-                    }
-                }
+            if (guideNow != null && (b != null || level != guideLevel)) {
                 guideLevel = level;
-                keptAt = at;
                 Guide.Screen s = guide.look(guideNow, level);
                 view.post(() -> view.showGuide(s));
             }

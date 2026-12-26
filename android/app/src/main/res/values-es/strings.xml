@@ -177,16 +177,6 @@
     </plurals>
     <string name="guide_can_open_sub">Todavía puedes abrir lo que queda.</string>
     <string name="guide_all_found">Aquí no te dejaste nada.</string>
-    <string name="guide_goals">Metas</string>
-    <string name="guide_so_far">por ahora</string>
-    <string name="guide_goal_app">en esta app</string>
-    <string name="guide_goal_found">encontrados</string>
-    <string name="guide_goal_filled">completadas</string>
-    <string name="guide_goal_now">ahora</string>
-    <string name="guide_goal_of">de %1$s</string>
-    <string name="guide_goal_of_app">de %1$s en esta app</string>
-    <string name="guide_earned">Conseguido</string>
-    <string name="guide_not_yet">Todavía no</string>
     <string name="guide_settings">Ajustes de la guía</string>
     <string name="guide_how_much">Cuánto mostrar</string>
     <string name="guide_counts">Solo números</string>
@@ -194,7 +184,7 @@
     <string name="guide_hints">Pistas</string>
     <string name="guide_hints_help">Primero números.\nMás si lo pides.</string>
     <string name="guide_everything">Todo</string>
-    <string name="guide_everything_help">Sitios exactos y totales, sin pedirlo.</string>
+    <string name="guide_everything_help">Sitios exactos,\nsin pedirlo.</string>
     <string name="guide_text">Tamaño del texto</string>
     <string name="guide_normal">Normal</string>
     <string name="guide_large">Grande</string>

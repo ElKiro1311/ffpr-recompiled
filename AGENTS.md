@@ -71,7 +71,7 @@ else in our texts does. The other names on the screen come from the running game
 | `chests` | `[treasure flag, area, map, x, y]`, in pixels of the game's map from its upper left corner |
 | `later` | `[[story flags], [treasure flags]]`: these can only be reached once all those flags are on |
 | `hints` | Shown from the story flag `from` until `until`: a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there |
-| `say` | Our words for counts and goals: one and many, `{n}` is the number |
+| `say` | Our words for counts: one and many, `{n}` is the number |
 
 ## Testing
 

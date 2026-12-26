@@ -5,7 +5,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -24,12 +23,6 @@ final class Guide {
     /** all = found + later + those that can be opened now. later: the way to them is still closed. */
     static final class Place { int area; String name; boolean here; int found, all, later; }
     static final class Hint { String first, answer; }
-    /** What the number of a goal is: so many up to now, as far as it is at this moment, chests found, entries filled in; HERE: only since
-     *  the player plays in this app, because the game keeps this number on Steam and not in its saves. */
-    static final int SO_FAR = 0, LEVEL = 1, CHESTS = 2, BESTIARY = 3, HERE = 4;
-    /** goal = 0: there is nothing to count, or the total stays hidden. kind: SO_FAR and so on. */
-    static final class Goal { String text; int kind, now, goal; boolean story, earned; }
-
     static final class Screen {
         /** false: no save is loaded, or the game has no guide yet. */
         boolean ready;
@@ -45,7 +38,6 @@ final class Guide {
         Hint hint;
         /** Places visited, in the order of the story. */
         final List<Place> back = new ArrayList<>();
-        final List<Goal> goals = new ArrayList<>();
         /** The line under the map; null: nothing to say. */
         String strip;
     }
@@ -62,7 +54,6 @@ final class Guide {
     private final Map<Integer, int[]> ways = new HashMap<>();
     private final JSONObject say;
     private final Locale locale;
-    private List<Goal> goals = Collections.emptyList();
     private String areas = "";
 
     /* What the game said last. */
@@ -152,46 +143,6 @@ final class Guide {
         return to;
     }
 
-    /** The progress of the achievements, as runtime/src/achievements.c keeps it (achievements.txt). */
-    void goals(String kept) throws JSONException {
-        Map<String, List<long[]>> all = new java.util.LinkedHashMap<>();
-        List<Goal> to = new ArrayList<>();
-        JSONObject texts = say.getJSONObject("goals");
-        int part = 0;
-        boolean hidden = false;
-        for (String l : kept.split("\n")) {                   // goal <name> <type> <goal> <now> <when>
-            String[] w = l.trim().split(" ");
-            if (w.length != 6 || !w[0].equals("goal")) continue;
-            long[] n = { Long.parseLong(w[3]), Long.parseLong(w[4]), Long.parseLong(w[5]), Long.parseLong(w[2]) };
-            if (!w[1].startsWith("scenario_")) { all.computeIfAbsent(w[1], k -> new ArrayList<>()).add(n); continue; }
-            if (n[2] == 0) hidden = true; else to.add(goal(count(say.getString("story"), ++part), 0, 0, true, true));      // (a gap would tell what is missing)
-        }
-        if (hidden) to.add(goal(say.getString("hidden"), 0, 0, true, false));      // only one: how many are left would tell how long the story is
-        List<Goal> counted = new ArrayList<>();
-        for (Map.Entry<String, List<long[]>> e : all.entrySet()) {
-            if (!texts.has(e.getKey())) continue;
-            List<long[]> l = e.getValue();
-            l.sort((a, b) -> Long.compare(a[0], b[0]));
-            boolean total = e.getKey().equals("treasure_box") || e.getKey().equals("picture_book");
-            long[] top = l.get(l.size() - 1), next = top;
-            if (!total) for (int i = l.size() - 1; i >= 0; i--) if (l.get(i)[2] == 0) next = l.get(i);
-            Goal g = goal(count(texts.getString(e.getKey()), (int) next[0]), (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0);
-            if (g.goal == 0) g.now = 0;
-            g.kind = e.getKey().equals("treasure_box") ? CHESTS : e.getKey().equals("picture_book") ? BESTIARY : e.getKey().startsWith("level_") ? LEVEL : next[3] == 2 || next[3] == 3 ? HERE : SO_FAR;
-            counted.add(g);
-        }
-        counted.addAll(to);
-        goals = counted;
-    }
-    private static Goal goal(String text, int now, int goal, boolean story, boolean earned) {
-        Goal g = new Goal();
-        g.text = text;
-        g.now = now;
-        g.goal = goal;
-        g.story = story;
-        g.earned = earned;
-        return g;
-    }
     private String count(String text, int n) { return text.replace("{n}", String.format(locale, "%,d", n)); }
     private String count(JSONArray oneMany, int n) throws JSONException { return count(oneMany.getString(n == 1 ? 0 : 1), n); }
 
@@ -207,11 +158,6 @@ final class Guide {
 
         places(s, o, level);
         if (level > COUNTS) hints(s);
-        for (Goal g : goals) {
-            Goal shown = goal(g.text, g.now, level < EVERYTHING && (g.kind == CHESTS || g.kind == BESTIARY) ? 0 : g.goal, g.story, g.earned);
-            shown.kind = g.kind;
-            s.goals.add(shown);
-        }
         if (s.left > 0) s.strip = count(say.getJSONArray("here"), s.left);
         return s;
     }
