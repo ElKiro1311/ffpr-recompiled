@@ -175,7 +175,7 @@ void w64_guide_poll(CPU *c)
 #endif
     if (!g_want || !g_asked) return;
     if (warm < 300) { warm += api("il2cpp_domain_get") != 0; return; }          /* the engine has started by then */
-    if (frame++ % 6 != 3) return;                             /* (not in the same frame as the rest of the panel) */
+    if (frame++ % 6) return;
     inside = 1;
     C = c;
     uint64_t t0 = w64_now_ns();
