@@ -24,9 +24,10 @@ final class Guide {
     /** all = found + later + those that can be opened now. later: the way to them is still closed. */
     static final class Place { int area; String name; boolean here; int found, all, later; }
     static final class Hint { String first, answer; }
-    /** What the number of a goal is: so many up to now, as far as it is at this moment, chests found, entries filled in. */
-    static final int SO_FAR = 0, LEVEL = 1, CHESTS = 2, BESTIARY = 3;
-    /** goal = 0: the total stays hidden. kind: SO_FAR and so on. */
+    /** What the number of a goal is: so many up to now, as far as it is at this moment, chests found, entries filled in; HERE: only since
+     *  the player plays in this app, because the game keeps this number on Steam and not in its saves. */
+    static final int SO_FAR = 0, LEVEL = 1, CHESTS = 2, BESTIARY = 3, HERE = 4;
+    /** goal = 0: there is nothing to count, or the total stays hidden. kind: SO_FAR and so on. */
     static final class Goal { String text; int kind, now, goal; boolean story, earned; }
 
     static final class Screen {
@@ -159,10 +160,9 @@ final class Guide {
         for (String l : kept.split("\n")) {                   // goal <name> <type> <goal> <now> <when>
             String[] w = l.trim().split(" ");
             if (w.length != 6 || !w[0].equals("goal")) continue;
-            long[] n = { Long.parseLong(w[3]), Long.parseLong(w[4]), Long.parseLong(w[5]) };
+            long[] n = { Long.parseLong(w[3]), Long.parseLong(w[4]), Long.parseLong(w[5]), Long.parseLong(w[2]) };
             if (!w[1].startsWith("scenario_")) { all.computeIfAbsent(w[1], k -> new ArrayList<>()).add(n); continue; }
-            part++;
-            if (n[2] == 0) hidden = true; else to.add(goal(count(say.getString("story"), part), 0, 0, true, true));
+            if (n[2] == 0) hidden = true; else to.add(goal(count(say.getString("story"), ++part), 0, 0, true, true));      // (a gap would tell what is missing)
         }
         if (hidden) to.add(goal(say.getString("hidden"), 0, 0, true, false));      // only one: how many are left would tell how long the story is
         List<Goal> counted = new ArrayList<>();
@@ -175,7 +175,7 @@ final class Guide {
             if (!total) for (int i = l.size() - 1; i >= 0; i--) if (l.get(i)[2] == 0) next = l.get(i);
             Goal g = goal(count(texts.getString(e.getKey()), (int) next[0]), (int) Math.max(0, next[1]), next[0] > 1 ? (int) next[0] : 0, false, next[2] != 0);
             if (g.goal == 0) g.now = 0;
-            g.kind = e.getKey().equals("treasure_box") ? CHESTS : e.getKey().equals("picture_book") ? BESTIARY : e.getKey().startsWith("level_") ? LEVEL : SO_FAR;
+            g.kind = e.getKey().equals("treasure_box") ? CHESTS : e.getKey().equals("picture_book") ? BESTIARY : e.getKey().startsWith("level_") ? LEVEL : next[3] == 2 || next[3] == 3 ? HERE : SO_FAR;
             counted.add(g);
         }
         counted.addAll(to);

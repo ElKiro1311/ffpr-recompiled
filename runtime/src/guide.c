@@ -87,6 +87,13 @@ static uint64_t fld(uint64_t obj, int f)
 static int length(uint64_t array) { return array ? (int)rd32(array + 24) : 0; }
 static int least(int a, int b) { return a < b ? a : b; }
 
+/* Whether the opening scene is over: in all six games it ends with the first flag of the story, and then the party can walk. */
+static int begun(uint64_t store)
+{
+    uint64_t bits = fld(fld(store, SCENARIO), BITS);
+    return length(bits) > 0 && (rd32(bits + 32) & 1);
+}
+
 /* ---- the answer, in parts: each is written again only when it is read again ---- */
 static text_t g_now, g_names, *O;
 static void __attribute__((format(printf, 1, 2))) put(const char *f, ...)
@@ -159,7 +166,7 @@ static void to_file(void)
 /* Called each time the main thread looks for messages: once per frame. */
 void w64_guide_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside, warm, frame, loaded, last = -1, more; static char want[ASK_MAX];
+    static uint64_t main_thread; static int inside, warm, frame, loaded, walks, last = -1, more; static char want[ASK_MAX];
     static double sum, worst; static int turns;
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside || g_off) return;
@@ -178,7 +185,8 @@ void w64_guide_poll(CPU *c)
     if (state == GS_MAP) goto done;                           /* between two maps: what was said still holds */
     int in = state >= GS_READY && state != GS_TITLE;
     uint64_t store = in ? ask(STORE, 0, NULL) : 0, user = in ? ask(USER, 0, NULL) : 0;
-    if (store && user && !g_off) {
+    walks = store && user && begun(store) && (walks || state == GS_PLAYER || state == GS_RIDE);      /* nothing is said before that */
+    if (walks && !g_off) {
         if (!loaded || last == GS_MENU) { g_names.n = 0; g_nknown = 0; more = 1; }      /* (the language may be another one) */
         pthread_mutex_lock(&g_mu);
         if (strcmp(want, g_ask)) { strcpy(want, g_ask); more = 1; }

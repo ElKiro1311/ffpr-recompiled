@@ -2,6 +2,7 @@ package org.ffpr.android;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -54,7 +55,7 @@ final class DeckView extends View {
     private final TextPaint pen = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), photo = new Paint();
     private final Typeface plain = Typeface.create("sans-serif", Typeface.NORMAL), strong = Typeface.create("sans-serif", Typeface.BOLD);
-    private final NumberFormat thousands = NumberFormat.getIntegerInstance();
+    private final NumberFormat thousands;
     private final Path arrow = new Path();
     private final OverScroller scroller;
     private final GestureDetector touch;
@@ -78,9 +79,17 @@ final class DeckView extends View {
     private final List<RectF> buttons = new ArrayList<>();
     private final List<String> orders = new ArrayList<>();
 
+    /** The same window in the language of the app. WHY: Android gives a window on another screen the language of the device, also when the player
+     *  has chosen another one for this app. */
+    static Context speaking(Context window, Context app) {
+        Configuration c = new Configuration();
+        c.setLocales(app.getResources().getConfiguration().getLocales());
+        return window.createConfigurationContext(c);
+    }
     DeckView(Context c, Listener l) {
         super(c);
         listener = l;
+        thousands = NumberFormat.getIntegerInstance(c.getResources().getConfiguration().getLocales().get(0));
         prefs = c.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE);
         foesLife = prefs.getBoolean(PREF_FOES, true);
         scroller = new OverScroller(c);
@@ -165,7 +174,7 @@ final class DeckView extends View {
         else party.set(gap, bar.top - gap - 40 * u, w - gap, bar.top - gap);
         body.set(wide ? party.right + gap : gap, head.bottom + gap, w - gap, wide ? bar.top - gap : party.top - gap);
         page.set(gap, head.bottom + gap, w - gap, bar.top - gap);
-        note.set(body.left, body.bottom - GuideView.NOTE * guideScale(), body.right, body.bottom);
+        note.set(body);
         RectF[] all = { head, party, body, bar, page, note };
         for (int i = 0; i < all.length; i++) paints[i] = new LinearGradient(0, all[i].top, 0, all[i].bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
         line.setStrokeWidth(Math.max(2, 0.35f * u));
@@ -270,6 +279,13 @@ final class DeckView extends View {
             return;
         }
         drawParty(c);
+        if (tab == GUIDE) {                              // (it is as high as what it says)
+            float top = note.bottom - guide.noteHigh() * guideScale();
+            if (top != note.top) {
+                note.top = top;
+                paints[5] = new LinearGradient(0, top, 0, note.bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
+            }
+        }
         body.bottom = tab == GUIDE ? note.top - u : note.bottom;
         box(c, body, 2);
         if ((tab == MAP || tab == GUIDE) && now.state == DeckState.BATTLE) drawFoes(c);

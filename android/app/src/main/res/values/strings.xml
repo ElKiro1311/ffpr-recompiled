@@ -165,8 +165,12 @@
     <string name="guide_back_title">Looking back</string>
     <string name="guide_you">You are here</string>
     <plurals name="guide_later">
-        <item quantity="one">%d more opens later in the story.</item>
-        <item quantity="other">%d more open later in the story.</item>
+        <item quantity="one">%d chest here opens later in the story.</item>
+        <item quantity="other">%d chests here open later in the story.</item>
+    </plurals>
+    <plurals name="guide_later_there">
+        <item quantity="one">%d chest opens later in the story.</item>
+        <item quantity="other">%d chests open later in the story.</item>
     </plurals>
     <plurals name="guide_can_open">
         <item quantity="one">%d chest is still there</item>
@@ -176,10 +180,12 @@
     <string name="guide_all_found">Nothing missed here.</string>
     <string name="guide_goals">Goals</string>
     <string name="guide_so_far">so far</string>
+    <string name="guide_goal_app">in this app</string>
     <string name="guide_goal_found">found</string>
     <string name="guide_goal_filled">filled in</string>
     <string name="guide_goal_now">now</string>
     <string name="guide_goal_of">of %1$s</string>
+    <string name="guide_goal_of_app">of %1$s in this app</string>
     <string name="guide_earned">Earned</string>
     <string name="guide_not_yet">Not yet</string>
     <string name="guide_settings">Guide settings</string>

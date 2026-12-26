@@ -164,8 +164,12 @@
     <string name="guide_back_title">Lo pasado</string>
     <string name="guide_you">Estás aquí</string>
     <plurals name="guide_later">
-        <item quantity="one">%d más se abre más adelante en la historia.</item>
-        <item quantity="other">%d más se abren más adelante en la historia.</item>
+        <item quantity="one">%d cofre de aquí se abre más adelante en la historia.</item>
+        <item quantity="other">%d cofres de aquí se abren más adelante en la historia.</item>
+    </plurals>
+    <plurals name="guide_later_there">
+        <item quantity="one">%d cofre se abre más adelante en la historia.</item>
+        <item quantity="other">%d cofres se abren más adelante en la historia.</item>
     </plurals>
     <plurals name="guide_can_open">
         <item quantity="one">Queda %d cofre allí</item>
@@ -175,10 +179,12 @@
     <string name="guide_all_found">Aquí no te dejaste nada.</string>
     <string name="guide_goals">Metas</string>
     <string name="guide_so_far">por ahora</string>
+    <string name="guide_goal_app">en esta app</string>
     <string name="guide_goal_found">encontrados</string>
     <string name="guide_goal_filled">completadas</string>
     <string name="guide_goal_now">ahora</string>
     <string name="guide_goal_of">de %1$s</string>
+    <string name="guide_goal_of_app">de %1$s en esta app</string>
     <string name="guide_earned">Conseguido</string>
     <string name="guide_not_yet">Todavía no</string>
     <string name="guide_settings">Ajustes de la guía</string>
