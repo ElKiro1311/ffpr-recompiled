@@ -80,14 +80,12 @@ final class GuideView {
     // ---- what the player and the game say ----
 
     void show(Guide.Screen g) {
-        int at = -1;
-        for (Guide.Place p : g.back) if (p.here) at = p.area;
         boolean none = g.left == 0;
-        if (at != area || none) marked = unmarked = false;
-        if (page == WHERE && (at != area || none)) go(HOME);
+        if (g.area != area || none) marked = unmarked = false;
+        if (page == WHERE && (g.area != area || none)) go(HOME);
         if (page == NUDGE && g.hint == null) go(HOME);
         if (g.hint == null || now.hint == null || !g.hint.first.equals(now.hint.first)) told = false;
-        area = at;
+        area = g.area;
         now = g;
     }
     /** How each place is drawn on the way back (GuideArt.place), by its area. */

@@ -33,6 +33,8 @@ final class Guide {
     static final class Screen {
         /** false: no save is loaded, or the game has no guide yet. */
         boolean ready;
+        /** The number of the place where the party is, also while the game has not named it. */
+        int area = -1;
         /** Chests of the place where the party is; all = 0: none. left: can be opened now; later: not yet, something has to happen in the story first. */
         int found, all, left, later;
         /** Of those left: on this map, on others. */
@@ -201,7 +203,7 @@ final class Guide {
         story = bits(o.getString("s"));
         opened = bits(o.getString("t"));
         map = o.getInt("map");
-        area = o.getInt("area");
+        area = s.area = o.getInt("area");
 
         places(s, o, level);
         if (level > COUNTS) hints(s);
