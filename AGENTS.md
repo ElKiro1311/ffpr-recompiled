@@ -59,8 +59,9 @@ x86-64 keeps loads and stores in order between threads, and ARM64 does not. The 
 Off unless the player turns it on (`Launcher.PREF_GUIDE`). While it is off, `Deck` opens no data and shows no tab, and `guide.c` asks the
 game nothing; the same in a game without data. `guide.c` says how far the player is, and that no save is loaded until the opening
 scene is over and the party has walked; `Guide.java` works out what to say (no Android in it,
-so that it runs on a PC), `GuideView.java` draws it and `GuideArt.java` has the drawings. All of it is ours: no text, name or picture of
-the games. The names of places that it shows come from the running game, and only those where the player has been. Only `answer` of a hint may name a place.
+so that it runs on a PC), `GuideView.java` draws it and `GuideArt.java` has the drawings. The sentences and the drawings are ours, none is
+taken from the games. The `answer` of a hint names places, people and items of the game, because that is what the player asks for; nothing
+else in our texts does. The other names on the screen come from the running game, and only those of places where the player has been.
 
 `assets/guide/ff<n>.json`: numbers and our sentences in both languages.
 
