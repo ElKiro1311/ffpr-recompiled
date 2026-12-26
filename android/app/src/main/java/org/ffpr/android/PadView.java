@@ -34,6 +34,8 @@ public class PadView extends View {
     };
     private final RectF toggle = new RectF();
     private boolean shown = true;
+    /** Told when the player puts the buttons away or brings them back. */
+    Runnable onChange;
     private boolean active() { return shown; }
     private final SparseArray<Integer> owner = new SparseArray<>();
     private float stickCx, stickCy, stickR, lx, ly, rx, ry, rsX0, rsY0;
@@ -69,6 +71,16 @@ public class PadView extends View {
         btns[11].r.set(w / 2f + u * 0.4f, h - u * 1.2f, w / 2f + u * 2.0f, h - u * 0.4f);
         toggle.set(w - u * 2.0f, u * 0.4f, w - u * 0.4f, u * 1.2f);
         text.setTextSize(u * 0.45f);
+    }
+
+    /**
+     * Where the rows start and end that no button takes on the right of a pad of this size: under «Pad», and over RT, the highest of
+     * the lower ones, while they are on show.
+     */
+    int[] freeRows(int w, int h) {
+        if (getWidth() == 0) onSizeChanged(w, h, 0, 0);     // (just put on the screen, not laid out yet: the sizes it is going to have)
+        float outline = stroke.getStrokeWidth();           // (half of it is drawn outside the button, and as much again clear)
+        return new int[] { (int) Math.ceil(toggle.bottom + outline), shown ? (int) (btns[7].r.top - outline) : h };
     }
 
     @Override protected void onDraw(Canvas cv) {
@@ -109,7 +121,7 @@ public class PadView extends View {
         switch (a) {
         case MotionEvent.ACTION_DOWN: case MotionEvent.ACTION_POINTER_DOWN: {
             int h = hit(e.getX(idx), e.getY(idx));
-            if (h == -3) { shown = !shown; release(); invalidate(); return true; }
+            if (h == -3) { shown = !shown; release(); invalidate(); if (onChange != null) onChange.run(); return true; }
             owner.put(id, h);
             if (h == -2) { rsX0 = e.getX(idx); rsY0 = e.getY(idx); rsT0 = e.getEventTime(); rsMoved = false; }
             if (h >= 0) { held |= btns[h].bits; send(); }
