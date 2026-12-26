@@ -19,6 +19,8 @@
     <string name="opt_touch_pad">Always show the on-screen controls (without this, only while no gamepad is connected)</string>
     <string name="opt_deck">Dual-screen mode</string>
     <string name="opt_deck_help">The game on the top screen; the map, your party, the items and the boosts on the other one. For all six games. Choose it before opening one.</string>
+    <string name="opt_guide">Guide</string>
+    <string name="opt_guide_help">On the other screen: what is left to find where you are, and a hint when you ask. Final Fantasy I, for now.</string>
     <string name="deck_map">Map</string>
     <string name="deck_battle">Battle</string>
     <string name="deck_items">Items</string>
@@ -122,4 +124,69 @@
     <string name="ach_leap">Learn %1$s techniques with Leap</string>
     <string name="ach_slot">Get Joker\'s Death with Slot</string>
     <string name="ach_auction">Win something at the auction</string>
+    <string name="deck_guide">Guide</string>
+    <string name="guide_before">Before you move on</string>
+    <plurals name="guide_left_here">
+        <item quantity="one">%d chest left here</item>
+        <item quantity="other">%d chests left here</item>
+    </plurals>
+    <plurals name="guide_chests">
+        <item quantity="one">%d chest</item>
+        <item quantity="other">%d chests</item>
+    </plurals>
+    <string name="guide_found">%1$d of %2$d found</string>
+    <string name="guide_of">%1$d of %2$d</string>
+    <string name="guide_of_chests">%1$d of %2$d chests</string>
+    <string name="guide_where">Show where</string>
+    <string name="guide_where_help">Says if it is on this floor</string>
+    <string name="guide_mark">Show on map</string>
+    <string name="guide_mark_help">Marks the exact spots</string>
+    <string name="guide_mark_far">The map can mark a chest once you are on its floor.</string>
+    <string name="guide_unmark">Hide marks</string>
+    <string name="guide_this_floor">This floor:</string>
+    <string name="guide_other_floor">Another floor:</string>
+    <string name="guide_other_floors">Other floors:</string>
+    <string name="guide_none">none</string>
+    <string name="guide_on_floors">%1$s on %2$d floors</string>
+    <string name="guide_here">%d here</string>
+    <plurals name="guide_elsewhere">
+        <item quantity="one">%d on another floor</item>
+        <item quantity="other">%d elsewhere</item>
+    </plurals>
+    <string name="guide_clear">Nothing to miss here.</string>
+    <string name="guide_stuck">Stuck?</string>
+    <string name="guide_nudge">Show a nudge</string>
+    <string name="guide_nudge_close">Close the nudge</string>
+    <string name="guide_step">Step %1$d of 2</string>
+    <string name="guide_answer">The answer itself</string>
+    <string name="guide_tell">Tell me the place</string>
+    <string name="guide_tell_help">This gives it away</string>
+    <string name="guide_back">Look back</string>
+    <string name="guide_back_title">Looking back</string>
+    <string name="guide_you">You are here</string>
+    <plurals name="guide_later">
+        <item quantity="one">%d chest here opens later in the story.</item>
+        <item quantity="other">%d chests here open later in the story.</item>
+    </plurals>
+    <plurals name="guide_later_there">
+        <item quantity="one">%d chest opens later in the story.</item>
+        <item quantity="other">%d chests open later in the story.</item>
+    </plurals>
+    <plurals name="guide_can_open">
+        <item quantity="one">%d chest is still there</item>
+        <item quantity="other">%d chests are still there</item>
+    </plurals>
+    <string name="guide_can_open_sub">You can still open what is left.</string>
+    <string name="guide_all_found">Nothing missed here.</string>
+    <string name="guide_settings">Guide settings</string>
+    <string name="guide_how_much">How much to show</string>
+    <string name="guide_counts">Counts only</string>
+    <string name="guide_counts_help">How many are left.\nNever where.</string>
+    <string name="guide_hints">Hints</string>
+    <string name="guide_hints_help">Counts first.\nMore if you ask.</string>
+    <string name="guide_everything">Everything</string>
+    <string name="guide_everything_help">Exact spots,\nunasked.</string>
+    <string name="guide_text">Text size</string>
+    <string name="guide_normal">Normal</string>
+    <string name="guide_large">Large</string>
 </resources>

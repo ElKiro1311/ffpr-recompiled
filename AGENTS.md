@@ -25,6 +25,7 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/k32_*.c`, `win_*.c`, `user32.c` | Windows: files, threads, waits, memory, windows, messages |
 | `runtime/src/wasapi.c`, `xinput.c`, `ime.c`, `steam.c` | Sound, gamepads, text box, Steam that says it is not there |
 | `runtime/src/achievements.c`, `Achievements.java` | The progress and the achievements that a Steam client would remember. The goals are read from the game |
+| `runtime/src/guide.c`, `Guide*.java`, `assets/guide/` | The guide of the second screen (see "The guide"): what the game says of the progress, what to say of it, how it looks, our own data |
 | `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the list |
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
 | `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |
@@ -52,6 +53,25 @@ x86-64 keeps loads and stores in order between threads, and ARM64 does not. The 
 - An access that crosses 16 bytes raises SIGBUS with these instructions; `w64_jit_misaligned` does it by hand.
 
 `W64_JIT_ORDER=0` turns the order off (to see whether a fault comes from it), and `2` uses LDAR/STLR.
+
+## The guide
+
+Off unless the player turns it on (`Launcher.PREF_GUIDE`). While it is off, `Deck` opens no data and shows no tab, and `guide.c` asks the
+game nothing; the same in a game without data. `guide.c` says how far the player is, and that no save is loaded until the opening
+scene is over and the party has walked; `Guide.java` works out what to say (no Android in it,
+so that it runs on a PC), `GuideView.java` draws it and `GuideArt.java` has the drawings. The sentences and the drawings are ours, none is
+taken from the games. The `answer` of a hint names places, people and items of the game, because that is what the player asks for; nothing
+else in our texts does. The other names on the screen come from the running game, and only those of places where the player has been.
+
+`assets/guide/ff<n>.json`: numbers and our sentences in both languages.
+
+| Key | What |
+|---|---|
+| `places` | `[area, number of its name in the game, story flag of the visit, drawing (GuideArt.place)]`, in the order of the story |
+| `chests` | `[treasure flag, area, map, x, y]`, in pixels of the game's map from its upper left corner |
+| `later` | `[[story flags], [treasure flags]]`: these can only be reached once all those flags are on |
+| `hints` | Shown from the story flag `from` until `until`: a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there |
+| `say` | Our words for counts: one and many, `{n}` is the number |
 
 ## Testing
 

@@ -72,6 +72,12 @@ tiendas, tu grupo, los objetos con lo que hacen, los enemigos con su vida durant
 con un toque. **Ocultar** la cierra hasta que vuelvas al juego. Viene apagado. Una tele o un monitor siguen copiando el
 juego.
 
+**Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla. Por ahora
+conoce Final Fantasy I; con los demás juegos no cambia nada. Cuenta los cofres que quedan donde estás y los enseña en el mapa si se lo
+pides. Si te atascas da primero una pista, y la respuesta solo si vuelves a preguntar. También recuerda lo que encontraste en los
+lugares que dejaste atrás. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no se lo pides, y en
+sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
+
 **Ajustes.** Si el aparato se calienta, **Menos resolución** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
 uno que importes: un `.zip` de Adrenotools o un `.so`.
 

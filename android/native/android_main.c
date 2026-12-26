@@ -291,13 +291,22 @@ JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeTap(JNIEnv *env,
     if (pthread_create(&th, NULL, tap_thread, (void *)v) == 0) pthread_detach(th);
 }
 
-/* ---- the panel of the second screen (Deck.java; runtime/src/deck.c) ---- */
+/* ---- the panel of the second screen (Deck.java; runtime/src/deck.c, guide.c) ---- */
 #include <android/bitmap.h>
 void w64_deck_want(int want);
 void w64_deck_do(const char *what);
 size_t w64_deck_json(int which, unsigned *seq, char *to, size_t cap);
 int w64_deck_picture(int id, int w, int h, uint16_t *to, size_t stride);
-JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeWant(JNIEnv *env, jclass cls, jint want) { (void)env; (void)cls; w64_deck_want(want); }
+void w64_guide_want(int want);
+void w64_guide_areas(const char *areas);
+size_t w64_guide_json(unsigned *seq, char *to, size_t cap);
+JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeWant(JNIEnv *env, jclass cls, jint want) { (void)env; (void)cls; w64_deck_want(want); w64_guide_want(want & 4); }
+JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeAreas(JNIEnv *env, jclass cls, jstring areas)
+{
+    (void)cls;
+    const char *s = (*env)->GetStringUTFChars(env, areas, NULL);
+    if (s) { w64_guide_areas(s); (*env)->ReleaseStringUTFChars(env, areas, s); }
+}
 JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeDo(JNIEnv *env, jclass cls, jstring order)
 {
     (void)cls;
@@ -306,10 +315,10 @@ JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeDo(JNIEnv *env, jclass c
 }
 JNIEXPORT jbyteArray JNICALL Java_org_ffpr_android_Deck_nativeRead(JNIEnv *env, jclass cls, jint which, jboolean again)
 {
-    static unsigned seq[2]; static char b[160 << 10];       /* (one reader at a time) */
+    static unsigned seq[3]; static char b[160 << 10];       /* (one reader at a time) */
     (void)cls;
     if (again) seq[which] = ~0u;
-    size_t n = w64_deck_json(which, &seq[which], b, sizeof b);
+    size_t n = which == 2 ? w64_guide_json(&seq[2], b, sizeof b) : w64_deck_json(which, &seq[which], b, sizeof b);
     jbyteArray a = n ? (*env)->NewByteArray(env, (jsize)n) : NULL;
     if (a) (*env)->SetByteArrayRegion(env, a, 0, (jsize)n, (const jbyte *)b);
     return a;
