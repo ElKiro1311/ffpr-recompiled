@@ -82,11 +82,15 @@ final class GuideView {
     void show(Guide.Screen g) {
         boolean none = g.left == 0;
         if (g.area != area || none) marked = unmarked = false;
-        if (page == WHERE && (g.area != area || none)) go(HOME);
-        if (page == NUDGE && g.hint == null) go(HOME);
+        if (page == WHERE && g.area != area) go(HOME);
         if (g.hint == null || now.hint == null || !g.hint.first.equals(now.hint.first)) told = false;
         area = g.area;
         now = g;
+        if (!there(page)) go(HOME);
+    }
+    /** Whether there is something for that page to say. A touch can come just after what it was for has gone. */
+    private boolean there(int page) {
+        return page == NUDGE ? now.hint != null : page == WHERE ? now.left > 0 : page == BACK || page == PLACE ? !now.back.isEmpty() : page != GOALS || !now.goals.isEmpty();
     }
     /** How each place is drawn on the way back (GuideArt.place), by its area. */
     void looks(Map<Integer, Integer> byArea) { looks = byArea; }
@@ -94,7 +98,7 @@ final class GuideView {
     boolean strip() { return now.ready && (marks() || now.strip != null); }
     boolean marks() { return now.ready && !now.spots.isEmpty() && (marked || level == EVERYTHING && !unmarked); }
     private void mark(boolean on) {
-        marked = on;
+        marked = on && now.left > 0;
         unmarked = !on;
         if (on) listener.onMap();
     }
@@ -103,6 +107,7 @@ final class GuideView {
     void home() { go(HOME); }
 
     private void go(int to) {
+        if (!there(to)) to = HOME;
         if (to == NUDGE) before = page;
         if (to == PLACE) passed = scroll;
         boolean again = page == PLACE && to == BACK;

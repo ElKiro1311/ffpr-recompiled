@@ -584,6 +584,7 @@ final class DeckView extends View {
     }
     private void order(String o) {
         if (o.equals("tab " + HIDE)) { listener.onHide(); return; }
+        if (o.equals("tab " + GUIDE) && !guide.ready()) return;
         if (o.startsWith("tab ")) {
             tab = o.charAt(4) - '0';
             if (tab == GUIDE) guide.home();
