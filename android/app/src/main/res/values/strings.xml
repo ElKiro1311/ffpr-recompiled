@@ -17,6 +17,7 @@
     <string name="err_no_saves_here">There are no saves yet.</string>
     <string name="opt_low_res">Lower resolution (max. %1$d px wide)</string>
     <string name="opt_touch_pad">Always show the on-screen controls (without this, only while no gamepad is connected)</string>
+    <string name="opt_notice_top">Show earned achievements at the top right (without this, at the bottom right)</string>
     <string name="opt_deck">Dual-screen mode</string>
     <string name="opt_deck_help">The game on the top screen; the map, your party, the items and the boosts on the other one. For all six games. Choose it before opening one.</string>
     <string name="deck_map">Map</string>
@@ -83,10 +84,10 @@
     <string name="btn_achievements">Achievements</string>
     <string name="ach_count">%1$s  ·  %2$d of %3$d</string>
     <string name="ach_open_first">Open this game once and its achievements appear here.</string>
-    <string name="ach_earned">Achievement: %1$s</string>
+    <string name="ach_earned">Achievement earned</string>
     <plurals name="ach_earned_many">
-        <item quantity="one">%d achievement earned</item>
-        <item quantity="other">%d achievements earned</item>
+        <item quantity="one">%d earned</item>
+        <item quantity="other">%d earned</item>
     </plurals>
     <string name="ach_story">Story, part %1$d</string>
     <string name="ach_all">Earn all the others</string>

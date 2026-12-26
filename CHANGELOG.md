@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.1-alpha (2026-12-26)
+
+- **The achievement notice has its own corner**: instead of the message Android showed, it now slides in from the right of the
+  game, in a blue window with a trophy, and stays for five seconds. Several in a row take turns; several at once (as with a
+  save brought from a PC) come as one, with the number. It comes out at the bottom right: for the top right, tick **Show earned
+  achievements at the top right** in the list of games. This is the work of
+  [@catmona](https://github.com/catmona) ([pull request #4](https://github.com/ElKiro1311/ffpr-recompiled/pull/4)). Thank you!
+- **It stays out of your way**: touches and the gamepad still go to the game, it leaves the buttons of the on-screen controls
+  uncovered, and while you are out of the game it waits for you to come back.
+- **A strip over the top of the game**: the strip that Android paints behind its status bar could stay there after the bar had
+  gone. The app now makes it transparent. This fix comes in the same pull request.
+
+**Tried on one Android console only, an AYN Thor**: installed over 0.5.0 the saves stayed as they were, the six games opened
+and loaded a save, their achievement lists showed the right counts in English and Spanish and scrolled with the gamepad, the
+new notice showed after a battle (*Final Fantasy I*) and when loading a save (*Final Fantasy VI*), and the achievement won in
+the battle was still earned after reopening the game. At the bottom right the notice can cover one of the game's button hints
+while it is up. **Not tried on a device**: any other device, the notice with the on-screen controls, the top right option, or
+the fix for the strip. Please [tell us how it goes](https://github.com/ElKiro1311/ffpr-recompiled/issues).
+
 ## 0.5.0-alpha (2026-12-25)
 
 - **Achievements** in the six games: the app now keeps them on your device, says when you earn one and lists them with your
