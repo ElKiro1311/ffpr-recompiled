@@ -8,8 +8,8 @@
   no network. This is the work of [@catmona](https://github.com/catmona)
   ([pull request #5](https://github.com/ElKiro1311/ffpr-recompiled/pull/5)). Thank you!
 - **A new look for its pages**: the chests stand inside the kind of place where the party is (a shrine, a cave, a castle, a tower,
-  the falls), an owl gives the nudges and sleeps when nothing here can be missed, and chests that open later are counted wherever
-  the others are.
+  the falls), and an owl gives the nudges and sleeps when nothing here can be missed. The chests that open later in the story are
+  mentioned once nothing else is left to open in the place.
 
 **Tried on an AYN Thor**: installed over 0.5.1 the saves stayed as they were, and the guide was off. Turned on, it said the right
 thing for two saves of *Final Fantasy I* (one with every chest open, one with 4 of the 13 of the last temple still closed) and marked
