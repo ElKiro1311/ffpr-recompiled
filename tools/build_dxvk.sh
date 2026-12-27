@@ -7,7 +7,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
 T=${1:-host}
 git config --global --add safe.directory '*' 2>/dev/null || true
 SRC=build/dxvk-src
-if [ ! -f $SRC/PREPARE_SHA256 ] || [ "$(cat $SRC/PREPARE_SHA256)" != "$(sha256sum gfx/dxvk/prepare.py | cut -d' ' -f1)" ]; then
+if [ ! -f $SRC/PREPARE_SHA256 ] || [ "$(cat $SRC/PREPARE_SHA256)" != "$(sha256sum gfx/dxvk/prepare.py | cut -d' ' -f1)" ] ||
+   ! cmp -s gfx/dxvk/hp_pipecache_header.h $SRC/src/dxvk/hp_pipecache_header.h; then
   python3 gfx/dxvk/prepare.py third_party/dxvk-native $SRC
   python3 gfx/dxvk/shaders.py $SRC
 fi

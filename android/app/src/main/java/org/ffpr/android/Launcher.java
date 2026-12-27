@@ -463,8 +463,10 @@ public class Launcher extends Activity {
     }
 
     private void exportLog() {
+        String name = "ffpr-log-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
+                .format(new java.util.Date()) + ".txt";
         startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
-                .putExtra(Intent.EXTRA_TITLE, "ffpr-log.txt"), EXPORT_LOG);
+                .putExtra(Intent.EXTRA_TITLE, name), EXPORT_LOG);
     }
 
     /** Device, driver and the end of the last game's runtime.log; the folder names in it are the app's own. */
