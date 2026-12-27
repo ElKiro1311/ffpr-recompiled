@@ -9,7 +9,7 @@ import java.util.List;
 
 /** What the game says of itself at one moment (runtime/src/deck.c). */
 final class DeckState {
-    static final int BATTLE = 13;
+    static final int MOVING = 1, PLAYER = 3, BATTLE = 13;
 
     static final class Unit {
         String name, ailments = "";
