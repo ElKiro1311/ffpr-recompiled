@@ -71,6 +71,12 @@ The other screen then shows the map of the place with its
 doors and shops, your party, the items with what they do, the enemies and their HP in a battle, and the boosts of the game, to
 change with a tap. **Hide** closes it until you come back to the game. It is off until you turn it on. A TV or a monitor keeps mirroring the game.
 
+**Guide.** With the dual-screen mode on, the **Guide** switch under it adds a guide to the other screen. For now it knows Final Fantasy I;
+with the other games nothing changes. It counts the chests that are left where you are, and shows them on the map if you ask. When you
+are stuck it gives a nudge first, and the answer only if you ask again. It also remembers what you found in the places behind you.
+It follows the game by itself, names nothing that you have not met unless you ask for it, and its settings say
+how much it shows. It uses no network. It is off until you turn it on.
+
 **Settings.** If the device gets hot, **Lower resolution** helps a little. If its own Vulkan driver gives trouble, the app can
 use one that you import: an Adrenotools `.zip` or an `.so`.
 

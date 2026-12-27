@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0-alpha (2026-12-26)
+
+- **A guide on the second screen, for Final Fantasy I**: with the dual-screen mode on, the **Guide** switch under it, in the list
+  of games, adds a guide to the other screen. It is off until you turn it on. It counts the chests that are left where you are,
+  shows them on the map if you ask, and, when you are stuck, gives a nudge first and the answer only if you ask again. It uses
+  no network. This is the work of [@catmona](https://github.com/catmona)
+  ([pull request #5](https://github.com/ElKiro1311/ffpr-recompiled/pull/5)). Thank you!
+- **A new look for its pages**: the chests stand inside the kind of place where the party is (a shrine, a cave, a castle, a tower,
+  the falls), an owl gives the nudges and sleeps when nothing here can be missed, and chests that open later are counted wherever
+  the others are.
+
+**Tried on an AYN Thor**: installed over 0.5.1 the saves stayed as they were, and the guide was off. Turned on, it said the right
+thing for two saves of *Final Fantasy I* (one with every chest open, one with 4 of the 13 of the last temple still closed) and marked
+those four on the map. The game ran at 60 fps with it and without it, and *Final Fantasy VI* does not show it. The hints, and the
+count going down as a chest is opened, were tried by @catmona on another AYN Thor before the new look; since then, only in views
+drawn on the PC. Please [tell us how it goes](https://github.com/ElKiro1311/ffpr-recompiled/issues).
+
 ## 0.5.1-alpha (2026-12-26)
 
 - **The achievement notice has its own corner**: instead of the message Android showed, it now slides in from the right of the

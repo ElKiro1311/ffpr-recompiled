@@ -472,6 +472,7 @@ static int which_game(void)                                   /* "C:\\...\\FINAL
     for (int i = 1; !n && i < 6; i++) if (strstr(w64_exe_win(), name[i])) n = i + 1;
     return n ? n : (n = 1);
 }
+int w64_deck_game(void) { return which_game(); }
 static void boosts(uint64_t ud)
 {
     uint64_t b = quick(ud, "get_CheatSettingsData"); int k = 0;

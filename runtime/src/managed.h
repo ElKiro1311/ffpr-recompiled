@@ -62,7 +62,7 @@ MG uint64_t field(CPU *c, uint64_t obj, const char *name)
     return f ? rd64(obj + (uint32_t)w64_call(c, f_field_get_offset, 1, f)) : 0;
 }
 /* The state of the game proper (SubSceneManagerMainGame.State); -1 = not in it (title, loading the scene). */
-enum { GS_MAP = 1, GS_READY = 2, GS_PLAYER = 3, GS_MENU = 5, GS_EVENT = 12, GS_BATTLE = 13, GS_TITLE = 14 };
+enum { GS_MAP = 1, GS_READY = 2, GS_PLAYER = 3, GS_RIDE = 4, GS_MENU = 5, GS_EVENT = 12, GS_BATTLE = 13, GS_TITLE = 14 };
 MG int game_state(CPU *c)
 {
     static uint64_t mi, mc;
