@@ -4,11 +4,15 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Picture;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -63,17 +67,24 @@ final class DeckView extends View {
     private final GuideView guide;
     private volatile boolean guideFailed;           // the reader looks at it too
 
-    private DeckState now = new DeckState();
+    private DeckState now = new DeckState(), here = new DeckState();     // here: the last one of the place whose map is shown
     private List<DeckState.Item> items = new ArrayList<>(), keys = new ArrayList<>();
     private boolean opened;                         // the items have come at least once: before that, nothing is said of them
-    private Bitmap map;
-    private Rect used = new Rect();                 // the part of the picture with something on it
-    private int mapId, tab = MAP, chosen = -1;
+    private Bitmap map, nextMap;                    // the next one waits for what the game says with it
+    private Rect used = new Rect(), nextUsed;       // the part of the picture with something on it
+    private int mapId, nextId, tab = MAP, chosen = -1;
     private boolean near, foesLife;
     private DeckState.Town town;                    // the one that the player has touched
     private float zoom = 1, left, top;              // how the map was drawn last
     private float x, y, panX, panY;                 // where the party is drawn, on its way to where it is; the player's finger
     private long lastFrame, mapless;
+
+    private boolean leaving, brief, busy;           // the party has left the place whose map is shown; it was in the new one a moment ago; something moves
+    private long turned, came, late;                // since when it leaves (or not any more), the new map comes, a new place waits for its picture
+    private Picture old;                            // the map of the place before, under the one that comes
+    private Guide.Screen words;                     // what the guide says of the next place: it waits for the map of it
+    private final List<Integer> lately = new ArrayList<>();     // the place where the party is, and the last four others
+    private final Paint mist = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     private float u;                                // 1 % of the short side
     private final RectF head = new RectF(), body = new RectF(), party = new RectF(), bar = new RectF(), page = new RectF(), note = new RectF(), list = new RectF(), tmp = new RectF();
@@ -96,6 +107,8 @@ final class DeckView extends View {
         foesLife = prefs.getBoolean(PREF_FOES, true);
         scroller = new OverScroller(c);
         line.setStyle(Paint.Style.STROKE);
+        mist.setShader(new BitmapShader(Motion.mist(), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        mist.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         guide = new GuideView(c, new GuideView.Listener() {
             @Override public void onMap() { order("tab " + MAP); }
             @Override public void onOpen() { order("tab " + GUIDE); }
@@ -120,18 +133,75 @@ final class DeckView extends View {
     // ---- what comes from the game ----
 
     void show(DeckState s) {
-        if (s.picture != now.picture) town = null;
-        if (s.picture != now.picture || Math.abs(s.x - x) + Math.abs(s.y - y) > 96 * s.scale) { x = s.x; y = s.y; }
-        if (s.x != now.x || s.y != now.y) if (!listed()) panX = panY = 0;
-        if (s.picture != 0 || s.state != 3) mapless = 0; else if (mapless == 0) mapless = System.nanoTime();
+        if (s.state == DeckState.MOVING && now.playing()) { mapless = 0; turn(here.picture != 0); return; }     // through a door: the game says nothing else until the other place is there
+        if (!s.playing()) forget();
+        boolean seen = s.picture != 0 && (s.picture == mapId || s.picture == nextId);
+        if (seen) arrive(s);
+        boolean away = !seen && here.picture != 0 && (leaving || s.state != DeckState.BATTLE);
+        if (away && late == 0) late = Motion.now();
+        turn(away);
+        if (s.picture != 0 || s.state != DeckState.PLAYER) mapless = 0; else if (mapless == 0) mapless = Motion.now();
         now = s;
+        if (!leaving && words != null) hear(words);
         invalidate();
     }
+    /**
+     * One place at a time, all of it: its name, its map with the marks and the arrow, what the guide says. The one that the party has left stays until there
+     * is a picture of the next, but no longer than Motion.LATE after the first word of it, whatever the game does then; from there on it is as if it had never been.
+     */
+    private void forget() {
+        here = new DeckState();
+        old = null;
+        leaving = false;
+        turned = late = 0;
+        if (words != null) hear(words);
+    }
     void showMap(int id, Bitmap b, Rect part) {
-        map = b;
-        used = part;
-        mapId = id;
+        nextMap = b;
+        nextUsed = part;
+        nextId = id;
+    }
+    private void turn(boolean away) {
+        if (away == leaving) return;
+        leaving = away;
+        turned = Motion.now();
         invalidate();
+    }
+    /** How much of its light the map has lost, from 0 to 1. */
+    private float dark() {
+        float k = Motion.part(turned, leaving ? Motion.LEAVE : Motion.APPEAR);
+        busy |= k < 1;
+        return leaving ? k : 1 - k;
+    }
+    /** The map of another place comes over the one that was there; a better picture of the same place only takes its place. */
+    private void arrive(DeckState s) {
+        boolean other = here.picture == 0 || s.mapId != here.mapId;
+        if (other) {
+            Picture p = here.picture != 0 ? new Picture() : null;
+            if (p != null) try {
+                Canvas c = p.beginRecording(getWidth(), getHeight());
+                drawPlace(c);
+                shade(c, 0, 0, getWidth(), getHeight(), dark());
+                p.endRecording();
+            } catch (RuntimeException e) { p = null; broken(e); }
+            forget();
+            old = p;
+            brief = lately.remove((Integer) s.mapId);
+            lately.add(0, s.mapId);
+            if (lately.size() > 5) lately.remove(5);
+            came = Motion.now();
+            town = null;
+        }
+        if (s.picture == nextId && nextMap != null) {
+            map = nextMap;
+            used = nextUsed;
+            mapId = nextId;
+            nextMap = null;
+        }
+        if (other || Math.abs(s.x - x) + Math.abs(s.y - y) > 96 * s.scale) { x = s.x; y = s.y; }
+        if (other || s.x != here.x || s.y != here.y) if (!listed()) panX = panY = 0;
+        here = s;
+        late = 0;
     }
     /** Where the picture stops being all of one colour: many places are small in the middle of nothing. */
     static Rect part(Bitmap b) {
@@ -152,12 +222,22 @@ final class DeckView extends View {
     }
     /** Nothing of the guide from here on: its data are not what they should be. */
     void guideOff() {
-        showGuide(new Guide.Screen());
+        hear(new Guide.Screen());
         guideFailed = true;
+    }
+    /** The guide goes if it cannot be drawn; any other fault is not its own. */
+    private void broken(RuntimeException e) {
+        if (!guide.ready()) throw e;
+        Log.w(Deck.TAG, "the guide is off, it cannot be drawn", e);
+        guideOff();
     }
     boolean guideFailed() { return guideFailed; }
     void showGuide(Guide.Screen s) {
         if (guideFailed) return;
+        if (leaving) words = s; else hear(s);
+    }
+    private void hear(Guide.Screen s) {
+        words = null;
         guide.show(s);
         if (tab == GUIDE && !s.ready) tab = MAP;
         invalidate();
@@ -263,15 +343,19 @@ final class DeckView extends View {
 
     @Override protected void onDraw(Canvas c) {
         int saved = c.getSaveCount();
+        busy = false;
+        if (late != 0) {
+            long left = late + Motion.LATE - Motion.now();
+            if (left > 0) postInvalidateDelayed(left); else forget();
+        }
         try {
             drawAll(c);
         } catch (RuntimeException e) {
-            if (!guide.ready()) throw e;
-            Log.w(Deck.TAG, "the guide is off, it cannot be drawn", e);
+            broken(e);
             c.restoreToCount(saved);
-            guideOff();
             drawAll(c);
         }
+        if (busy) postInvalidateOnAnimation();
     }
     private void drawAll(Canvas c) {
         c.drawColor(Color.BLACK);
@@ -292,7 +376,7 @@ final class DeckView extends View {
         float w = write(c, word("gil"), head.right - pad, base, 3.4f * u, DIM, true, 1, head.width());
         w += write(c, thousands.format(now.gil), head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
         w += write(c, String.format(Locale.ROOT, "%d:%02d", now.seconds / 3600, now.seconds / 60 % 60), head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
-        write(c, now.place, head.left + pad, base, 4.4f * u, GOLD, true, -1, head.width() - w - 12 * u);
+        write(c, leaving ? here.place : now.place, head.left + pad, base, 4.4f * u, GOLD, true, -1, head.width() - w - 12 * u);
         if (tab == GUIDE && guide.whole()) {
             box(c, page, 4);
             guide.draw(c, page, guideScale());
@@ -430,10 +514,14 @@ final class DeckView extends View {
 
     private boolean stripped() { return tab == MAP && guide.strip(); }
     private void drawMap(Canvas c) {
-        if (stripped()) guide.strip(c, body.left, body.bottom - GuideView.STRIP * guideScale(), body.width(), guideScale());
-        if (map == null || now.picture != mapId) {
+        float foot = body.bottom - GuideView.STRIP * guideScale(), dark = dark();
+        if (stripped()) {
+            guide.strip(c, body.left, foot, body.width(), guideScale());
+            shade(c, body.left + 1.2f * u, foot, body.right - 1.2f * u, body.bottom - 1.2f * u, dark);
+        }
+        if (here.picture == 0) {
             if (mapless == 0) return;
-            if (System.nanoTime() - mapless > 1_500_000_000L) {
+            if (Motion.now() - mapless > Motion.LATE) {
                 tmp.set(body);
                 tmp.inset(6 * u, 0);
                 paragraph(c, getContext().getString(R.string.deck_no_map), tmp, 3.8f * u, DIM);
@@ -443,28 +531,62 @@ final class DeckView extends View {
         long t = System.nanoTime();
         float k = Math.min(1, (t - lastFrame) / 90e6f);       // the game says where the party is ten times a second
         lastFrame = t;
-        x += (now.x - x) * k;
-        y += (now.y - y) * k;
-        if (Math.abs(now.x - x) + Math.abs(now.y - y) > 0.3f) postInvalidateOnAnimation(); else { x = now.x; y = now.y; }
+        x += (here.x - x) * k;
+        y += (here.y - y) * k;
+        if (Math.abs(here.x - x) + Math.abs(here.y - y) > 0.3f) postInvalidateOnAnimation(); else { x = here.x; y = here.y; }
         tmp.set(body);
         tmp.inset(1.2f * u, 1.2f * u);
-        if (stripped()) tmp.bottom = body.bottom - GuideView.STRIP * guideScale() - 0.6f * u;
-        used.union((int) now.x, (int) now.y);
+        if (stripped()) tmp.bottom = foot - 0.6f * u;
+        used.union((int) here.x, (int) here.y);
         float ox = tmp.left, oy = tmp.top, fw = tmp.width(), fh = tmp.height(), fit = Math.min(0.4f * u, Math.min(fw / used.width(), fh / used.height()));
-        zoom = near ? Math.max(1.6f * fit, 0.22f * u * (now.towns.isEmpty() ? 1 : 1.6f)) : fit;
+        zoom = near ? Math.max(1.6f * fit, 0.22f * u * (here.towns.isEmpty() ? 1 : 1.6f)) : fit;
         float vw = fw / zoom, vh = fh / zoom;
         left = window(x + panX, vw, used.left, used.width());
         top = window(y + panY, vh, used.top, used.height());
+        float come = brief ? Motion.part(came, Motion.APPEAR) : Motion.gently(came, Motion.MAP);
+        if (come < 1) busy = true; else old = null;
         c.save();
         c.clipRect(tmp);
         c.translate(ox, oy);
+        if (old != null) c.drawPicture(old);
+        if (come < 1) uncover(c, fw, fh, come); else drawPlace(c);
+        shade(c, 0, 0, fw, fh, dark);
+        drawArrow(c, fw, fh);
+    }
+    private void shade(Canvas c, float l, float t, float r, float b, float much) {
+        if (much <= 0) return;
+        fill.setColor(Color.argb(Math.round(184 * much), 8, 12, 64));
+        c.drawRect(l, t, r, b, fill);
+    }
+    /** The new map on its way over the old one, from 0 to 1: out of the mist, from the party outwards; where the party was a moment ago, all at once. */
+    private void uncover(Canvas c, float fw, float fh, float come) {
+        c.saveLayerAlpha(0, 0, fw, fh, brief ? Math.round(255 * come) : 255);
+        fill.setColor(INK);
+        fill.setShader(paints[2]);
+        c.translate(-tmp.left, -tmp.top);
+        c.drawRect(tmp, fill);
+        c.translate(tmp.left, tmp.top);
+        fill.setShader(null);
+        drawPlace(c);
+        if (!brief) {
+            float px = (x - left) * zoom, py = (y - top) * zoom, far = (float) Math.hypot(Math.max(px, fw - px), Math.max(py, fh - py)) / Motion.CLEAR;
+            float k = 2 * (4 * u + (far - 4 * u) * come) / Motion.SIDE;
+            c.translate(px, py);
+            c.scale(k, k);
+            c.translate(-Motion.SIDE / 2f, -Motion.SIDE / 2f);
+            c.drawRect(-fw / k, -fh / k, fw / k + Motion.SIDE, fh / k + Motion.SIDE, mist);
+        }
+        c.restore();
+    }
+    /** The map with all that is on it, but for the party. */
+    private void drawPlace(Canvas c) {
         c.save();
         c.scale(zoom, zoom);
         c.translate(-left, -top);
         photo.setFilterBitmap(zoom < 2);
         c.drawBitmap(map, 0, 0, photo);
         c.restore();
-        for (DeckState.Icon i : now.icons) {
+        for (DeckState.Icon i : here.icons) {
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom;
             fill.setColor(Color.argb(190, 10, 14, 60));
             c.drawCircle(sx, sy, 2.4f * u, fill);
@@ -473,7 +595,7 @@ final class DeckView extends View {
             c.drawCircle(sx, sy, 2.4f * u, line);
             write(c, sign(i.type), sx, sy + u, 2.9f * u, INK, false, 0, 9 * u);
         }
-        for (DeckState.Town i : now.towns) {
+        for (DeckState.Town i : here.towns) {
             float sx = (i.x - left) * zoom, sy = (i.y - top) * zoom, r = (near ? 1.1f : 0.7f) * u;
             fill.setColor(i.visited ? GOLD : DIM);
             c.drawCircle(sx, sy, r, fill);
@@ -482,10 +604,14 @@ final class DeckView extends View {
             c.drawCircle(sx, sy, r, line);
             if (near && i.visited) write(c, i.name, sx, sy - 1.8f * u, 2.9f * u, INK, true, 0, 40 * u);
         }
-        if (tab == MAP && guide.marks()) guide.marks(c, now.mapId, left / now.scale, top / now.scale, zoom * now.scale, guideScale());
+        if (tab == MAP && guide.marks()) guide.marks(c, here.mapId, left / here.scale, top / here.scale, zoom * here.scale, guideScale());
+        line.setStrokeWidth(Math.max(2, 0.35f * u));
+    }
+    /** The party, and what lies over the map. */
+    private void drawArrow(Canvas c, float fw, float fh) {
         c.save();
         c.translate((x - left) * zoom, (y - top) * zoom);
-        c.rotate((float) Math.toDegrees(Math.atan2(now.dx, -now.dy)));
+        c.rotate((float) Math.toDegrees(Math.atan2(here.dx, -here.dy)));
         fill.setColor(RED);
         c.drawPath(arrow, fill);
         line.setColor(INK);
