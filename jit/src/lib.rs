@@ -157,7 +157,9 @@ impl JitEngine {
 }
 
 /// Tells builds of a game apart: the translated code of one is of no use to another.
-fn build_id(images: &[MappedPe]) -> String {
+/// The code bytes of every image are in it, so bytes changed before the first translation (walk.c) give
+/// another identity, and with them no change (walk off) the identity is the one players already have.
+pub(crate) fn build_id(images: &[MappedPe]) -> String {
     let mut h = 0xCBF2_9CE4_8422_2325u64;
     for pe in images {
         let code = unsafe { core::slice::from_raw_parts(pe.bytes.add((pe.code_lo - pe.base) as usize), (pe.code_hi - pe.code_lo) as usize) };

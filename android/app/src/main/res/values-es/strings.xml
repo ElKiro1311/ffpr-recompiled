@@ -17,6 +17,12 @@
     <string name="opt_low_res">Menos resolución (máximo %1$d píxeles de ancho)</string>
     <string name="opt_touch_pad">Mostrar siempre el mando en pantalla (si no, solo cuando no hay ningún mando conectado)</string>
     <string name="opt_notice_top">Mostrar los logros conseguidos arriba a la derecha (si no, abajo a la derecha)</string>
+    <string name="walk_title">Velocidad al andar en Final Fantasy (I)</string>
+    <string name="walk_as_game">Como en el juego</string>
+    <string name="walk_smooth_same">Suave, a la misma velocidad</string>
+    <string name="walk_smooth_75">Suave, más lento (75 %)</string>
+    <string name="walk_smooth_150">Suave, más rápido (150 %)</string>
+    <string name="walk_help">El juego anda a una velocidad que no encaja en 60 imágenes por segundo, y por eso el fondo avanza a tironcitos. Se nota la próxima vez que abras el juego.</string>
     <string name="opt_deck">Modo de dos pantallas</string>
     <string name="opt_deck_help">El juego en la pantalla de arriba; el mapa, tu grupo, los objetos y las ayudas en la otra. Vale para los seis juegos. Elígelo antes de abrir uno.</string>
     <string name="opt_guide">Guía</string>

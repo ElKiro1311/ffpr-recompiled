@@ -427,18 +427,19 @@ static void map(uint64_t ud, int state)
     if (!fc) return;
     if (id != at_map) { at_map = id; pic = 0; wait = 2; tries = 60; early = 0; }
     /* The place is complete while the screen is still black (GS_READY), a second before the player may move: the picture is
-     * taken then, and once more as soon as the player may move, in case something has changed. */
+     * taken then, and once more as soon as the player may move, in case something has changed. Not the world's: the drawing
+     * that the game holds then is still that of the last world, so its first picture waits for the player. */
     int soon = state == GS_READY && !pic && !early;
     if (soon || (state == GS_PLAYER && (!pic || early == 1) && tries && wait-- <= 0)) {
         uint64_t t0 = w64_now_ns();
-        w = 16 * open_num(get(fc, "GetCollisionLayerWidth")); h = 16 * open_num(get(fc, "GetCollisionLayerHeight"));
+        int nw = 16 * open_num(get(fc, "GetCollisionLayerWidth")), nh = 16 * open_num(get(fc, "GetCollisionLayerHeight"));
         box = get(ui, "CheckCurrentWorldMap");
         out = box && *(uint8_t *)(uintptr_t)(box + 16);
-        int got = 0, gw = w, gh = h, again = pic ? AGAIN : 0;
-        if (out) got = keep_sprite(world(ui), &gw, &gh, again);
-        else if (w > 0 && h > 0 && w <= 2560 && h <= 2560) got = shoot(fc, w, h, soon ? EARLY : again);
-        if (got) { pic = got; pw = gw; ph = gh; }
-        if (pic || !out || tries == 1) w64_log("[deck] map %d, %dx%d%s%s: picture %d (%dx%d) in %.1f ms", id, w, h, out ? ", world" : "", soon ? ", early" : "", pic, pw, ph, (double)(w64_now_ns() - t0) / 1e6);
+        int got = 0, gw = nw, gh = nh, again = pic ? AGAIN : 0, sized = nw > 0 && nh > 0;
+        if (sized && out) got = soon ? 0 : keep_sprite(world(ui), &gw, &gh, again);
+        else if (sized && nw <= 2560 && nh <= 2560) got = shoot(fc, nw, nh, soon ? EARLY : again);
+        if (got) { pic = got; pw = gw; ph = gh; w = nw; h = nh; }        /* (the size of the place goes with its picture) */
+        if (pic || !out || tries == 1) w64_log("[deck] map %d, %dx%d%s%s: picture %d (%dx%d) in %.1f ms", id, nw, nh, out ? ", world" : "", soon ? ", early" : "", pic, pw, ph, (double)(w64_now_ns() - t0) / 1e6);
         early = soon || (out && !got) ? 1 : 2;
         if (!soon) { wait = 5; tries--; }                     /* (the drawing of the world may still be loading: again in half a second) */
         if (!soon && !out) tries = 0;

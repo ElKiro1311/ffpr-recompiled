@@ -214,3 +214,56 @@ impl DiskCache {
         &self.path
     }
 }
+
+/// The cache is named after `build_id`, which hashes the code bytes of every image: a block is identified by
+/// (game build, va) and the build already carries the bytes. Bytes changed by the walk tweak (runtime, before
+/// the first translation) give another cache file; unchanged bytes give the same file players already have.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::build_id;
+    use crate::decoder::MappedPe;
+
+    /// A mapped PE32+ image with one executable section at RVA 0x1000 holding `code`.
+    fn image(code: &[u8]) -> Vec<u8> {
+        let size = 0x1000 + code.len();
+        let mut img = vec![0u8; size];
+        img[0..2].copy_from_slice(b"MZ");
+        img[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
+        let pe = 0x40;
+        img[pe..pe + 4].copy_from_slice(b"PE\0\0");
+        img[pe + 6..pe + 8].copy_from_slice(&1u16.to_le_bytes());
+        img[pe + 20..pe + 22].copy_from_slice(&240u16.to_le_bytes());
+        let opt = pe + 24;
+        img[opt..opt + 2].copy_from_slice(&0x20bu16.to_le_bytes());
+        img[opt + 56..opt + 60].copy_from_slice(&(size as u32).to_le_bytes());
+        img[opt + 60..opt + 64].copy_from_slice(&0x200u32.to_le_bytes());
+        let sec = opt + 240;
+        img[sec + 8..sec + 12].copy_from_slice(&(code.len() as u32).to_le_bytes());
+        img[sec + 12..sec + 16].copy_from_slice(&0x1000u32.to_le_bytes());
+        img[sec + 36..sec + 40].copy_from_slice(&0x6000_0020u32.to_le_bytes());
+        img[0x1000..].copy_from_slice(code);
+        img
+    }
+
+    fn cache_name(id: &str) -> String {
+        format!("ninahjit-v{CACHE_VERSION}-{}-{id}.bin", std::env::consts::ARCH)
+    }
+
+    #[test]
+    fn cache_separates_changed_code_from_original() {
+        let base = image(&[0x90u8; 64]);
+        let mut changed = base.clone();
+        changed[0x1000 + 8] ^= 0x01; // one byte of the code, as the walk tweak changes it
+        let p0 = unsafe { MappedPe::from_memory(0x1_4000_0000, base.as_ptr(), base.len()) };
+        let p1 = unsafe { MappedPe::from_memory(0x1_4000_0000, changed.as_ptr(), changed.len()) };
+        let id0 = build_id(std::slice::from_ref(&p0));
+        let id1 = build_id(std::slice::from_ref(&p1));
+        assert_ne!(id0, id1, "changed code bytes must give another identity");
+        assert_ne!(cache_name(&id0), cache_name(&id1), "and another cache file");
+        // The same bytes always give the same identity: with the tweak off the old cache is still the one used.
+        let p2 = unsafe { MappedPe::from_memory(0x1_4000_0000, base.as_ptr(), base.len()) };
+        assert_eq!(id0, build_id(std::slice::from_ref(&p2)));
+        assert_eq!(cache_name(&id0), cache_name(&build_id(std::slice::from_ref(&p2))));
+    }
+}

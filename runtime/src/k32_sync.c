@@ -252,7 +252,7 @@ static uint64_t guest_caller(CPU *c)
         if (m && v > m->base + 0x1000) return v;
         if (++k > 96) break;
     }
-    return rd64(c->rsp);
+    return c->rsp ? rd64(c->rsp) : 0;
 }
 static void HeapAlloc_(CPU *c)
 {
@@ -346,17 +346,44 @@ static void VirtualAlloc_(CPU *c)
 static void VirtualFree_(CPU *c)
 {
     uint64_t addr = A(0);
+    uint64_t req_sz = A(1);
     uint32_t type = AU(2);
     if (!(type & 0x8000)) {                 /* MEM_DECOMMIT: zero the pages */
         uint64_t a0 = addr & ~0xFFFull;
-        uint64_t sz = (A(1) + (addr - a0) + 0xFFF) & ~0xFFFull;
-        if (sz) {
-            if (in_arena((void *)(uintptr_t)a0)) {
-                uint64_t off = g_arena_off + (a0 - (uint64_t)(uintptr_t)g_arena);
-                fallocate(g_arena_fd, FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE, (off_t)off, (off_t)sz);
-            } else {
-                madvise((void *)(uintptr_t)a0, sz, MADV_DONTNEED);
+        uint64_t off_in = addr - a0;
+        uint64_t sz = (req_sz > UINT64_MAX - off_in - 0xFFFull) ? 0 : (req_sz + off_in + 0xFFF) & ~0xFFFull;
+        if (!sz) RET(1);
+        uint64_t end = (sz > UINT64_MAX - a0) ? UINT64_MAX : a0 + sz;
+        int matched = 0;
+        pthread_mutex_lock(&g_vmu);
+        for (vreg_t *r = g_vregs; r; r = r->next) {
+            uint64_t rlo = r->base;
+            uint64_t rhi = r->base + r->size;
+            uint64_t clo = a0 > rlo ? a0 : rlo;
+            uint64_t chi = end < rhi ? end : rhi;
+            if (clo < chi) {
+                uint64_t csz = chi - clo;
+                matched = 1;
+                if (clo != a0 || csz != sz)
+                    w64_log("[vmem] VirtualFree MEM_DECOMMIT clamped %#llx+%#llx -> %#llx+%#llx (region %#llx+%#llx, caller %#llx)",
+                            (unsigned long long)a0, (unsigned long long)sz,
+                            (unsigned long long)clo, (unsigned long long)csz,
+                            (unsigned long long)rlo, (unsigned long long)r->size,
+                            (unsigned long long)guest_caller(c));
+                if (in_arena((void *)(uintptr_t)clo)) {
+                    uint64_t off = g_arena_off + (clo - (uint64_t)(uintptr_t)g_arena);
+                    fallocate(g_arena_fd, FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE, (off_t)off, (off_t)csz);
+                } else {
+                    madvise((void *)(uintptr_t)clo, csz, MADV_DONTNEED);
+                }
             }
+        }
+        pthread_mutex_unlock(&g_vmu);
+        if (!matched) {
+            w64_log("[vmem] VirtualFree MEM_DECOMMIT outside live region ignored: addr=%#llx size=%#llx caller=%#llx",
+                    (unsigned long long)addr, (unsigned long long)req_sz,
+                    (unsigned long long)guest_caller(c));
+            RET(0);
         }
         RET(1);
     }

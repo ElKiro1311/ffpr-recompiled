@@ -49,7 +49,7 @@ import java.util.List;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LAST = "last", PREF_TREE = "tree";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */
@@ -64,6 +64,9 @@ public class Launcher extends Activity {
     private Button importBtn;
     private Spinner vkSpinner;
     private List<VulkanDriverManager.Option> vkOptions;
+    private LinearLayout walkBox;
+    private Spinner walkSpinner;
+    private String[] walkValues;
     private GameImporter importer;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -158,6 +161,22 @@ public class Launcher extends Activity {
         option(col, getString(R.string.opt_touch_pad), PREF_TOUCH_PAD);
         option(col, getString(R.string.opt_notice_top), PREF_NOTICE_TOP);
 
+        walkBox = new LinearLayout(this);
+        walkBox.setOrientation(LinearLayout.VERTICAL);
+        walkBox.addView(text(getString(R.string.walk_title), 14, ACCENT, 10));
+        walkSpinner = new Spinner(this);
+        walkSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View view, int pos, long id) {
+                if (view instanceof TextView) ((TextView) view).setTextColor(FG);
+                if (walkValues != null && pos >= 0 && pos < walkValues.length)
+                    prefs().edit().putString(PREF_WALK, walkValues[pos]).apply();
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) { }
+        });
+        walkBox.addView(walkSpinner);
+        walkBox.addView(text(getString(R.string.walk_help), 13, DIM, 0));
+        col.addView(walkBox);
+
         col.addView(text(getString(R.string.vk_section_title), 14, ACCENT, 10));
         vkSpinner = new Spinner(this);
         vkSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -180,6 +199,7 @@ public class Launcher extends Activity {
         sv.addView(col);
         setContentView(sv);
         refreshDrivers();
+        refreshWalk();
         refresh();
         sayUnfinished(getIntent());
     }
@@ -252,6 +272,9 @@ public class Launcher extends Activity {
 
     private void refresh() {
         List<Games.Game> gs = Games.list(this);
+        boolean hasFfi = false;
+        for (Games.Game g : gs) if (Games.KNOWN[0].equalsIgnoreCase(g.name)) hasFfi = true;
+        walkBox.setVisibility(hasFfi ? View.VISIBLE : View.GONE);
         StringBuilder now = new StringBuilder();
         for (Games.Game g : gs) now.append(g.dir).append('|').append(g.complete).append('|').append(g.have).append('/').append(g.total)
                 .append('|').append(g.old).append('|').append(g.found).append('|').append(g.needed).append('\n');
@@ -430,6 +453,22 @@ public class Launcher extends Activity {
         r.getChildAt(1).setLayoutParams(end);
     }
 
+    private void refreshWalk() {
+        walkValues = null;
+        String[] vals = { "", "80", "60", "120" };
+        int[] labels = { R.string.walk_as_game, R.string.walk_smooth_same, R.string.walk_smooth_75, R.string.walk_smooth_150 };
+        String[] names = new String[labels.length];
+        for (int i = 0; i < labels.length; i++) names[i] = getString(labels[i]);
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        walkSpinner.setAdapter(ad);
+        String cur = prefs().getString(PREF_WALK, "");
+        int sel = 0;
+        for (int i = 0; i < vals.length; i++) if (vals[i].equals(cur)) sel = i;
+        walkSpinner.setSelection(sel, false);
+        walkValues = vals;
+    }
+
     private void refreshDrivers() {
         VulkanDriverManager.Config cfg = VulkanDriverManager.load(this, PREFS);
         vkOptions = null;
@@ -463,8 +502,10 @@ public class Launcher extends Activity {
     }
 
     private void exportLog() {
+        String name = "ffpr-log-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
+                .format(new java.util.Date()) + ".txt";
         startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
-                .putExtra(Intent.EXTRA_TITLE, "ffpr-log.txt"), EXPORT_LOG);
+                .putExtra(Intent.EXTRA_TITLE, name), EXPORT_LOG);
     }
 
     /** Device, driver and the end of the last game's runtime.log; the folder names in it are the app's own. */

@@ -81,6 +81,7 @@ final class DeckView extends View {
 
     private boolean leaving, brief, busy;           // the party has left the place whose map is shown; it was in the new one a moment ago; something moves
     private long turned, came, late;                // since when it leaves (or not any more), the new map comes, a new place waits for its picture
+    private float from;                             // how much of its light the map had lost when it last turned
     private Picture old;                            // the map of the place before, under the one that comes
     private Guide.Screen words;                     // what the guide says of the next place: it waits for the map of it
     private final List<Integer> lately = new ArrayList<>();     // the place where the party is, and the last four others
@@ -133,7 +134,7 @@ final class DeckView extends View {
     // ---- what comes from the game ----
 
     void show(DeckState s) {
-        if (s.state == DeckState.MOVING && now.playing()) { mapless = 0; turn(here.picture != 0); return; }     // through a door: the game says nothing else until the other place is there
+        if (s.state == DeckState.MOVING && now.playing()) { mapless = late = 0; turn(here.picture != 0); return; }     // through a door: the game says nothing else until the other place is there
         if (!s.playing()) forget();
         boolean seen = s.picture != 0 && (s.picture == mapId || s.picture == nextId);
         if (seen) arrive(s);
@@ -163,6 +164,7 @@ final class DeckView extends View {
     }
     private void turn(boolean away) {
         if (away == leaving) return;
+        from = dark();
         leaving = away;
         turned = Motion.now();
         invalidate();
@@ -171,7 +173,7 @@ final class DeckView extends View {
     private float dark() {
         float k = Motion.part(turned, leaving ? Motion.LEAVE : Motion.APPEAR);
         busy |= k < 1;
-        return leaving ? k : 1 - k;
+        return from + ((leaving ? 1 : 0) - from) * k;
     }
     /** The map of another place comes over the one that was there; a better picture of the same place only takes its place. */
     private void arrive(DeckState s) {
@@ -551,7 +553,7 @@ final class DeckView extends View {
         if (old != null) c.drawPicture(old);
         if (come < 1) uncover(c, fw, fh, come); else drawPlace(c);
         shade(c, 0, 0, fw, fh, dark);
-        drawArrow(c, fw, fh);
+        drawArrow(c, fw, fh, brief ? come : 1);     // (the short way fades all of the new map in, and the arrow is of the new one)
     }
     private void shade(Canvas c, float l, float t, float r, float b, float much) {
         if (much <= 0) return;
@@ -608,13 +610,15 @@ final class DeckView extends View {
         line.setStrokeWidth(Math.max(2, 0.35f * u));
     }
     /** The party, and what lies over the map. */
-    private void drawArrow(Canvas c, float fw, float fh) {
+    private void drawArrow(Canvas c, float fw, float fh, float seen) {
         c.save();
         c.translate((x - left) * zoom, (y - top) * zoom);
         c.rotate((float) Math.toDegrees(Math.atan2(here.dx, -here.dy)));
         fill.setColor(RED);
+        fill.setAlpha(Math.round(255 * seen));
         c.drawPath(arrow, fill);
         line.setColor(INK);
+        line.setAlpha(Math.round(255 * seen));
         line.setStrokeWidth(0.45f * u);
         c.drawPath(arrow, line);
         c.restore();

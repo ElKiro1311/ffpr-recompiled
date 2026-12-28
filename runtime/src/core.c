@@ -585,6 +585,8 @@ void w64_handle_close(uint64_t h)
 /* ------------------------------------------------------------------ TEB / TLS */
 static uint8_t *g_peb;
 static __thread CPU *t_cpu;
+static __thread uint64_t t_stack_lo;
+static __thread size_t t_stack_sz;
 static atomic_uint g_next_tid = 0x1000;
 __thread uint64_t w64_preset_tid;
 uint64_t w64_alloc_tid(void) { return atomic_fetch_add(&g_next_tid, 4); }
@@ -611,6 +613,8 @@ void w64_thread_attach(CPU *c)
     memcpy(teb + TEB_TID, &tid, 8);
     { uint64_t ap = w64_tls_array_new(); memcpy(teb + TEB_TLS_PTR, &ap, 8); }
     w64_teb = teb;
+    t_stack_lo = lo;
+    t_stack_sz = stack_sz;
     memset(c, 0, sizeof *c);
     c->rsp = hi - 0x100;
     c->mxcsr = 0x1F80;
@@ -662,11 +666,20 @@ void w64_thread_detach(void)
     memcpy(&lo, teb + TEB_STACK_LIMIT, 8);
     memcpy(&tlsp, teb + TEB_TLS_PTR, 8);
     memcpy(&ex, teb + TEB_TLS_EXP, 8);
+    uint64_t map_lo = t_stack_lo;
+    size_t map_sz = t_stack_sz;
+    t_stack_lo = 0;
+    t_stack_sz = 0;
+    if (lo != map_lo || hi != map_lo + map_sz) {
+        w64_log("[thread] w64_thread_detach: TEB stack [%#llx..%#llx] differs from mmap [%#llx..%#llx]; unmapping original",
+                (unsigned long long)lo, (unsigned long long)hi,
+                (unsigned long long)map_lo, (unsigned long long)(map_lo + map_sz));
+    }
     w64_tls_array_free(tlsp);
     if (ex) free((void *)(uintptr_t)ex);
     w64_teb = NULL;
     t_cpu = NULL;
-    munmap((void *)(uintptr_t)lo, (size_t)(hi - lo));
+    if (map_lo && map_sz) munmap((void *)(uintptr_t)map_lo, map_sz);
     free(teb);
     free(c);
 }

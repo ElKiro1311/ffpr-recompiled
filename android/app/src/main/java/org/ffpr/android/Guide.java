@@ -20,8 +20,7 @@ final class Guide {
 
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
-    /** all = found + later + those that can be opened now. later: the way to them is still closed; while something can be opened in the place,
-     *  those are left out of all and later is 0. */
+    /** all = found + later + those that can be opened now. later: the way to them is still closed. */
     static final class Place { int area; String name; boolean here; int found, all, later; }
     static final class Hint { String first, answer; }
     static final class Screen {
@@ -193,8 +192,6 @@ final class Guide {
             s.spots.add(t);
             if (t.map == map) s.here++; else s.elsewhere++;
         }
-        // WHY: the screens that say how many are left say nothing of the closed ones, so their "found of all" must not count them either
-        for (Place p : all.values()) if (p.all - p.found - p.later > 0) { p.all -= p.later; p.later = 0; }
         Place at = all.get(area);
         if (at != null) {
             s.found = at.found; s.all = at.all; s.later = at.later;

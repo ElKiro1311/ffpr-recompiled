@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.0-alpha (2026-12-28)
+
+- **The map on the second screen no longer goes blank at doors**: the old map stays and darkens until the new one is there, and the
+  new one comes out of a mist. In all six games. This is the work of [@catmona](https://github.com/catmona)
+  ([pull request #7](https://github.com/ElKiro1311/ffpr-recompiled/pull/7)). Thank you! On top of it, a few small fixes, among them
+  one for *Final Fantasy IV* and *V*, where changing worlds could show the map of the world you had just left.
+- **Walking without jerks in *Final Fantasy I*** ([issue #6](https://github.com/ElKiro1311/ffpr-recompiled/issues/6)): the game walks
+  at a speed that does not fit 60 images per second, so the background moves in small jerks. The list of games has a new setting,
+  **Walking speed**, off until you change it (**As in the game**): **Smooth, same speed** draws the map finer and keeps the speed
+  of the game; **Smooth, slower (75%)** and **Smooth, faster (150%)** change it, and the ship with it. It takes effect the next time
+  you open the game. It changes only *Final Fantasy I*.
+- **PowerVR phones, a change that may stop a crash** ([issue #1](https://github.com/ElKiro1311/ffpr-recompiled/issues/1)): when the
+  game gives memory back, only memory that still belongs to it is touched; on PowerVR graphics the driver's shader cache is neither
+  loaded nor saved and shaders are built on a single thread (there may be more stutters during the first minutes); and on every
+  phone, a shader cache that the phone did not make is ignored. Not confirmed on a PowerVR phone yet.
+- **The exported log has the date and time in its file name.**
+- **The guide counts the chests that open later from the start**: where a place still has chests you can open now, its totals now
+  include the ones that open later in the story and say how many they are, so opened + left + later adds up to the total.
+
+**Tried on an AYN Thor**: with **Smooth, same speed**, walking moved the background by the same amount in every image, on the world
+map and in Castle Cornelia, and so did running; going through a door, the menu and the picture of a saved game looked right. The
+slower and faster options were smooth in a test build. The map of the second screen was seen at doors in the six games, and at the
+change of world in *IV* and *V* (when diving in *V* it is gone for about half a second). Not tried: the ship with **Smooth, same
+speed**, touching the field with it, frame rates other than 60, story scenes that change the map, Android's **Remove animations**,
+and the PowerVR change on a PowerVR phone. Please [tell us how it goes](https://github.com/ElKiro1311/ffpr-recompiled/issues).
+
 ## 0.6.0-alpha (2026-12-26)
 
 - **A guide on the second screen, for Final Fantasy I**: with the dual-screen mode on, the **Guide** switch under it, in the list

@@ -596,6 +596,7 @@ for _pf, _is_c in (("src/dxvk/dxvk_graphics.cpp", "0"), ("src/dxvk/dxvk_compute.
 # binary shaders to disk, so every launch recompiles all SPIR-V pipelines from scratch.
 PCH = "src/dxvk/dxvk_pipecache.h"
 PCC = "src/dxvk/dxvk_pipecache.cpp"
+shutil.copy2(here / "hp_pipecache_header.h", args.output / "src/dxvk/hp_pipecache_header.h")
 replace(PCH,
         "#include <fstream>\n",
         "#include <fstream>\n#include <mutex>\n")
@@ -605,8 +606,14 @@ replace(PCH,
         "    void noteCompiled();\n"
         "    void saveToDisk();\n")
 replace(PCH,
+        "    DxvkPipelineCache(const Rc<vk::DeviceFn>& vkd);\n",
+        "    DxvkPipelineCache(const Rc<vk::DeviceFn>& vkd,\n"
+        "                      const VkPhysicalDeviceProperties& props);\n")
+replace(PCH,
         "    Rc<vk::DeviceFn>        m_vkd;\n    VkPipelineCache         m_handle;\n",
         "    Rc<vk::DeviceFn>        m_vkd;\n    VkPipelineCache         m_handle;\n"
+        "    VkPhysicalDeviceProperties m_props;\n"
+        "    bool                    m_disabled = false;\n"
         "    std::string             m_path;\n"
         "    std::mutex              m_saveMu;\n"
         "    std::atomic<uint32_t>   m_dirty{0};\n"
@@ -616,6 +623,7 @@ replace(PCH,
 replace(PCC,
         '#include "dxvk_pipecache.h"\n\nnamespace dxvk {',
         '#include "dxvk_pipecache.h"\n'
+        '#include "hp_pipecache_header.h"\n'
         '#include <cstdio>\n#include <mutex>\n#include <thread>\n#include <vector>\n\n'
         'namespace dxvk {\n'
         '  static std::mutex g_hpPipeCacheMu;\n'
@@ -627,20 +635,43 @@ replace(PCC,
         '}\n\n'
         'namespace dxvk {')
 replace(PCC,
+        "  DxvkPipelineCache::DxvkPipelineCache(\n"
+        "    const Rc<vk::DeviceFn>& vkd)\n"
+        "  : m_vkd(vkd) {",
+        "  DxvkPipelineCache::DxvkPipelineCache(\n"
+        "    const Rc<vk::DeviceFn>& vkd,\n"
+        "    const VkPhysicalDeviceProperties& props)\n"
+        "  : m_vkd(vkd), m_props(props) {")
+replace(PCC,
         "    info.initialDataSize  = 0;\n    info.pInitialData     = nullptr;\n    \n"
         "    if (m_vkd->vkCreatePipelineCache(m_vkd->device(),\n        &info, nullptr, &m_handle) != VK_SUCCESS)\n"
         "      throw DxvkError(\"DxvkPipelineCache: Failed to create cache\");\n  }",
         "    std::vector<char> blob;\n"
-        "    std::string dir = env::getEnvVar(\"DXVK_STATE_CACHE_PATH\");\n"
-        "    if (!dir.empty()) {\n"
-        "      m_path = dir + (*dir.rbegin() == '/' ? \"\" : \"/\") + \"vk_pipeline.cache\";\n"
-        "      std::ifstream in(m_path, std::ios::binary | std::ios::ate);\n"
-        "      if (in) {\n"
-        "        auto sz = in.tellg();\n"
-        "        if (sz > 0 && sz <= (64 << 20)) {\n"
-        "          blob.resize(size_t(sz));\n"
-        "          in.seekg(0);\n"
-        "          if (!in.read(blob.data(), sz)) blob.clear();\n"
+        "    m_disabled = (m_props.vendorID == 0x1010);\n"
+        "    if (m_disabled) {\n"
+        "      Logger::warn(\"hp: PowerVR detected (vendorID 0x1010): VkPipelineCache disk load/save disabled\");\n"
+        "    } else {\n"
+        "      std::string dir = env::getEnvVar(\"DXVK_STATE_CACHE_PATH\");\n"
+        "      if (!dir.empty()) {\n"
+        "        m_path = dir + (*dir.rbegin() == '/' ? \"\" : \"/\") + \"vk_pipeline.cache\";\n"
+        "        std::ifstream in(m_path, std::ios::binary | std::ios::ate);\n"
+        "        if (in) {\n"
+        "          auto sz = in.tellg();\n"
+        "          if (sz > 0 && sz <= (64 << 20)) {\n"
+        "            blob.resize(size_t(sz));\n"
+        "            in.seekg(0);\n"
+        "            if (!in.read(blob.data(), sz)) blob.clear();\n"
+        "            if (!blob.empty()) {\n"
+        "              const char* bad = hp_validate_pipeline_cache_header(\n"
+        "                blob.data(), blob.size(), m_props.vendorID, m_props.deviceID, m_props.pipelineCacheUUID);\n"
+        "              if (bad) {\n"
+        "                Logger::warn(str::format(\"hp: ignoring VkPipelineCache (\", bad, \")\"));\n"
+        "                blob.clear();\n"
+        "              }\n"
+        "            }\n"
+        "          } else {\n"
+        "            Logger::warn(str::format(\"hp: ignoring VkPipelineCache (invalid size \", int64_t(sz), \")\"));\n"
+        "          }\n"
         "        }\n"
         "      }\n"
         "    }\n"
@@ -657,7 +688,7 @@ replace(PCC,
         "    g_hpPipeCache = this;\n"
         "  }\n\n"
         "  void DxvkPipelineCache::noteCompiled() {\n"
-        "    if (m_path.empty()) return;\n"
+        "    if (m_disabled || m_path.empty()) return;\n"
         "    m_anyCompiled.store(true, std::memory_order_relaxed);\n"
         "    uint32_t d = m_dirty.fetch_add(1, std::memory_order_relaxed) + 1;\n"
         "    if (d < 32) return;\n"
@@ -675,7 +706,7 @@ replace(PCC,
         "    }).detach();\n"
         "  }\n\n"
         "  void DxvkPipelineCache::saveToDisk() {\n"
-        "    if (m_path.empty() || !m_handle || !m_anyCompiled.load(std::memory_order_relaxed)) return;\n"
+        "    if (m_disabled || m_path.empty() || !m_handle || !m_anyCompiled.load(std::memory_order_relaxed)) return;\n"
         "    std::lock_guard<std::mutex> sl(m_saveMu);\n"
         "    size_t sz = 0;\n"
         "    if (m_vkd->vkGetPipelineCacheData(m_vkd->device(), m_handle, &sz, nullptr) != VK_SUCCESS || sz == 0)\n"
@@ -757,14 +788,25 @@ replace(PMC,
         '#include "dxvk_state_cache.h"\n',
         '#include "dxvk_state_cache.h"\n#include <sys/resource.h>\n')
 replace(PMC,
+        "    m_cache     (new DxvkPipelineCache(device->vkd())) {",
+        "    m_cache     (new DxvkPipelineCache(device->vkd(), device->adapter()->deviceProperties())) {")
+replace(PMC,
         "    if (useStateCache != \"0\" && device->config().enableStateCache)\n      m_stateCache = new DxvkStateCache(device, this, passManager);\n  }",
-        "    if (useStateCache != \"0\" && device->config().enableStateCache)\n      m_stateCache = new DxvkStateCache(device, this, passManager);\n\n"
+        "    const bool isPowerVR = device->adapter()->deviceProperties().vendorID == 0x1010;\n"
+        "    if (isPowerVR)\n"
+        "      Logger::warn(\"hp: PowerVR detected (vendorID 0x1010): single-threaded pipeline compilation (state cache and async workers disabled)\");\n"
+        "    if (!isPowerVR && useStateCache != \"0\" && device->config().enableStateCache)\n"
+        "      m_stateCache = new DxvkStateCache(device, this, passManager);\n\n"
         "    std::string asyncEnv = env::getEnvVar(\"DXVK_ASYNC\");\n"
+        "    if (isPowerVR) {\n"
+        "      m_asyncEnabled = false;\n"
+        "    } else {\n"
         "#ifdef __ANDROID__\n"
-        "    m_asyncEnabled = asyncEnv.empty() || asyncEnv != \"0\";\n"
+        "      m_asyncEnabled = asyncEnv.empty() || asyncEnv != \"0\";\n"
         "#else\n"
-        "    m_asyncEnabled = !asyncEnv.empty() && asyncEnv != \"0\";\n"
+        "      m_asyncEnabled = !asyncEnv.empty() && asyncEnv != \"0\";\n"
         "#endif\n"
+        "    }\n"
         "    if (m_asyncEnabled) {\n"
         "      uint32_t n = 2;\n"
         "      Logger::warn(str::format(\"hp: DXVK async pipeline compiler enabled (\", n, \" threads)\"));\n"
