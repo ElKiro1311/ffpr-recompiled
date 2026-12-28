@@ -57,7 +57,8 @@ x86-64 keeps loads and stores in order between threads, and ARM64 does not. The 
 ## The guide
 
 Off unless the player turns it on (`Launcher.PREF_GUIDE`). While it is off, `Deck` opens no data and shows no tab, and `guide.c` asks the
-game nothing; the same in a game without data. `guide.c` says how far the player is, and that no save is loaded until the opening
+game nothing; the same in a game without data. `guide.c` says how far the player is (in Final Fantasy II also the words and abilities
+learned, and the enemies and visits that any save remembers, because its warnings need them), and that no save is loaded until the opening
 scene is over and the party has walked; `Guide.java` works out what to say (no Android in it,
 so that it runs on a PC), `GuideView.java` draws it, `GuideArt.java` has the drawings and `GuideScene.java` the inside of a place, by the
 same number as its drawing. The sentences and the drawings are ours, none is
@@ -68,10 +69,15 @@ else in our texts does. The other names on the screen come from the running game
 
 | Key | What |
 |---|---|
-| `places` | `[area, number of its name in the game, story flag of the visit, drawing (GuideArt.place)]`, in the order of the story |
-| `chests` | `[treasure flag, area, map, x, y]`, in pixels of the game's map from its upper left corner |
+| `places` | `[area, number of its name in the game, story flag of the visit, drawing (GuideArt.place)]`, in the order of the story; where the game takes the visit back, a fifth number is the flag that is on from then on: the record of all saves still knows it |
+| `chests` | `[treasure flag, area, map, x, y]`, in pixels of the game's map from its upper left corner. Twice in a row: the same one on another version of its map |
 | `later` | `[[story flags], [treasure flags]]`: these can only be reached once all those flags are on |
-| `hints` | Shown from the story flag `from` until `until`: a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there |
+| `warnings` | What can be missed: `kind` as in `Guide.java`, `ids` of what is stored `in` (`Guide.has`). Shown from the story flags `from` until `late`, when it is lost; `last`: a last chance from then on; `hide`, `done`: not shown any more; `needs`: only with these; `by`: without them it is lost by then; `areas`: only there |
+| `lost` | `[treasure flag, text of what is in it, whether other chests hold the same]` of the chests that can be lost; no text: money |
+| `sea` | The enemies that are only met at sea |
+| `hints` | Shown from the story flag `from` until `until` (or `["w", n]`: a word that is learned): a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there |
+| `unless` | In a warning: the areas where it is not shown |
+| `at` | In a warning or a hint whose sentence says "here" or "this place": the areas that it means. Elsewhere the name of that place stands before it |
 | `say` | Our words for counts: one and many, `{n}` is the number |
 
 ## Testing

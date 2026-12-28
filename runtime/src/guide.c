@@ -1,5 +1,6 @@
 /* The guide of the second screen: how far the player has got, for Guide.java, which knows what is left to find.
- * A few times a second, from the game's own main thread: the flags of the story and of the chests (two arrays of bits) and the map.
+ * A few times a second, from the game's own main thread: the flags of the story and of the chests (two arrays of bits) and the map;
+ * in Final Fantasy II also its words, the abilities learned, and the enemies and places that any save of this player has seen.
  * The answer is left as one JSON, only when something has changed. Nothing is done unless the player has turned the guide on. */
 #define _GNU_SOURCE
 #include "managed.h"
@@ -12,8 +13,8 @@ typedef struct { char b[JSON_MAX]; size_t n; unsigned seq; } text_t;
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static text_t g_out;
 #define ASK_MAX 4096
-#define KNOWN 256                                            /* names at a time; there are fewer places than that */
-/* What to name: "16:79" a place, area:number of its text. */
+#define KNOWN 256                                            /* names at a time; there are fewer places and lost chests than that */
+/* What to name: "16:79" a place, area:number of its text; "c97:MSG_ITEM_NAME_12" what was in a chest that is lost, c and its flag:text. */
 static char g_ask[ASK_MAX]; static int g_asked;
 static volatile int g_want;
 
@@ -49,12 +50,16 @@ static void publish(const text_t *t)
 /* ---- the game's side: everything it is asked, by name. One name missing = no guide, and the log says which ---- */
 static CPU *C;
 static int g_off;
-enum { STORE, USER, TEXTS, MAP, AREA, MESSAGE, WAYS };
+enum { STORE, USER, TEXTS, RECORD, MAP, AREA, MESSAGE, KEYWORDS, LEARNED, SAVED, BEATEN, EVER, WAYS };
 static struct { const char *ns, *klass, *name; int n; uint64_t m; } g_way[WAYS] = {
     [STORE] = { "Last.Interpreter", "DataStorage", "get_Instance", 0, 0 }, [USER] = { "Last.Management", "UserDataManager", "Instance", 0, 0 },
     [TEXTS] = { "Last.Management", "MessageManager", "get_Instance", 0, 0 },
     [MAP] = { "Last.Management", "UserDataManager", "get_CurrentMapId", 0, 0 }, [AREA] = { "Last.Management", "UserDataManager", "get_CurrentAreaId", 0, 0 },
     [MESSAGE] = { "Last.Management", "MessageManager", "GetMessage", 2, 0 },
+    [RECORD] = { "Last.Management", "PictureBookSaveManager", "Instance", 0, 0 }, [SAVED] = { "Last.Management", "PictureBookSaveManager", "get_SaveData", 0, 0 },
+    [KEYWORDS] = { "Last.Management", "UserDataManager", "get_OwnedKeyWaordList", 0, 0 },      /* (spelled like this in the game) */
+    [LEARNED] = { "Last.Management", "UserDataManager", "get_LearnedAbilityList", 0, 0 },
+    [BEATEN] = { "Last.Systems.Save", "PictureBookSaveData", "get_MonsterDefeats", 0, 0 }, [EVER] = { "Last.Systems.Save", "PictureBookSaveData", "get_ScenarioFlags", 0, 0 },
 };
 static uint64_t ask(int way, uint64_t obj, void **args)
 {
@@ -70,9 +75,10 @@ static uint64_t ask(int way, uint64_t obj, void **args)
 }
 static int ask_num(int way, uint64_t obj) { uint64_t box = ask(way, obj, NULL); return box ? (int)rd32(box + 16) : 0; }
 /* Where a field is depends on the class that has it. `bits` is of two, the story's and the chests': one entry for each. */
-enum { SCENARIO, TREASURE, STORY_BITS, CHEST_BITS, FIELDS };
+enum { SCENARIO, TREASURE, STORY_BITS, CHEST_BITS, ITEMS, SIZE, SLOTS, LAST, ENTRIES, COUNT, FIELDS };
 static struct { const char *name; uint32_t at; } g_field[FIELDS] = {
     [SCENARIO] = { "scenario", 0 }, [TREASURE] = { "treasure", 0 }, [STORY_BITS] = { "bits", 0 }, [CHEST_BITS] = { "bits", 0 },
+    [ITEMS] = { "_items", 0 }, [SIZE] = { "_size", 0 }, [SLOTS] = { "_slots", 0 }, [LAST] = { "_lastIndex", 0 }, [ENTRIES] = { "entries", 0 }, [COUNT] = { "count", 0 },
 };
 static uint64_t fld(uint64_t obj, int f)
 {
@@ -98,7 +104,7 @@ static int begun(uint64_t store)
 }
 
 /* ---- the answer, in parts: each is written again only when it is read again ---- */
-static text_t g_now, g_names, g_asking, *O;                   /* g_asking: the names that are still being asked for; all there = g_names */
+static text_t g_now, g_slow, g_names, g_asking, *O;                 /* g_asking: the names that are still being asked for; all there = g_names */
 static void __attribute__((format(printf, 1, 2))) put(const char *f, ...)
 {
     va_list a; va_start(a, f);
@@ -113,17 +119,52 @@ static void flags(const char *key, uint64_t store, int which)
     for (int i = 0, n = length(bits); i < WORDS; i++) put("%08x", i < n ? rd32(bits + 32 + 4 * (uint64_t)i) : 0);
     put("\"");
 }
-/* A text of the game by its key. Nothing = the game has none. */
-static void name(int id, char *key)
+/* The numbers in a List<int>, a HashSet<int> { hash, next, value } or a Dictionary<int, int> { hash, next, key, value }: 4, 12 or 16 bytes each. */
+static void numbers(const char *key, uint64_t array, int n, int each)
+{
+    int k = 0;
+    put(",\"%s\":[", key);
+    n = least(n, length(array));
+    for (int i = 0; i < n && i < WORDS * 32; i++) {
+        uint64_t at = array + 32 + (uint64_t)(i * each);
+        if (each == 4 || (int)rd32(at) >= 0) put("%s%d", k++ ? "," : "", (int)rd32(each == 4 ? at : at + 8));      /* (one that was taken out has no hash) */
+    }
+    put("]");
+}
+/* What the warnings of Final Fantasy II are about, beside its flags: words, abilities, and from the record that all saves share the enemies
+ * beaten ("m") and the flags of the story that were ever on ("v"). */
+static void remembered(uint64_t user)
+{
+    uint64_t l = ask(KEYWORDS, user, NULL), saved = ask(SAVED, ask(RECORD, 0, NULL), NULL);
+    numbers("w", fld(l, ITEMS), (int)fld(l, SIZE), 4);
+    l = ask(LEARNED, user, NULL);
+    numbers("a", fld(l, SLOTS), (int)fld(l, LAST), 12);
+    l = ask(BEATEN, saved, NULL);
+    numbers("m", fld(l, ENTRIES), (int)fld(l, COUNT), 16);
+    l = ask(EVER, saved, NULL);
+    uint64_t ever = fld(l, ITEMS);
+    int n = least((int)fld(l, SIZE), length(ever));
+    put(",\"v\":\"");
+    for (int i = 0; i < WORDS; i++) {
+        uint32_t w = 0;
+        for (int b = 0; b < 32 && i * 32 + b < n; b++) if (rd32(ever + 32 + 4 * (uint64_t)(i * 32 + b))) w |= 1u << b;
+        put("%08x", w);
+    }
+    put("\"");
+}
+/* A text of the game by its key, without the marks of its icons (<IC_SWORD>...). Nothing = the game has none. */
+static void name(const char *id, char *key)
 {
     API(string_new);
     uint8_t yes = 1;
     void *a[2] = { (void *)(uintptr_t)w64_call(C, f_string_new, 1, PTR(key)), &yes };
     uint64_t s = ask(MESSAGE, ask(TEXTS, 0, NULL), a);
     char *u = s ? w16_to_utf8((const uint16_t *)(uintptr_t)(s + 20), least((int)rd32(s + 16), 200)) : NULL;
-    put("%s\"%d\":\"", O->n ? "," : "", id);
+    int mark = 0;
+    put("%s\"%s\":\"", O->n ? "," : "", id);
     for (const char *c = u && strcmp(u, key) ? u : NULL; c && *c; c++)
-        if (*c == '"' || *c == '\\') put("\\%c", *c); else put("%c", (unsigned char)*c < 32 ? ' ' : *c);
+        if (mark || *c == '<') mark = *c != '>';
+        else if (*c == '"' || *c == '\\') put("\\%c", *c); else put("%c", (unsigned char)*c < 32 ? ' ' : *c);
     put("\"");
     free(u);
 }
@@ -134,16 +175,17 @@ static int names(const char *want)
     int fresh = 0, used;
     O = &g_asking;
     for (const char *p = want; *p; p += used) {
-        char key[48]; int id, text, i = 0;
+        char id[12], key[48]; int i = 0;
         used = 0;
-        if (sscanf(p, " %d:%d%n", &id, &text, &used) != 2 || !used) break;
-        snprintf(key, sizeof key, "MSG_MAP_NAME_%02d", text);
-        while (i < g_nknown && g_known[i] != id) i++;
+        if (sscanf(p, " %11[c0-9]:%47[A-Z0-9_]%n", id, key, &used) != 2 || !used) break;
+        int chest = *id == 'c', number = atoi(id + chest) * 2 + chest;
+        if (!chest) snprintf(key, sizeof key, "MSG_MAP_NAME_%02d", atoi(key));
+        while (i < g_nknown && g_known[i] != number) i++;
         if (i < g_nknown) continue;
         if (g_nknown == KNOWN || g_asking.n > JSON_MAX / 2) break;
         if (fresh++ == 4) return 1;
         name(id, key);
-        g_known[g_nknown++] = id;
+        g_known[g_nknown++] = number;
     }
     return 0;
 }
@@ -169,7 +211,7 @@ static void to_file(void)
 /* Called each time the main thread looks for messages: once per frame. */
 void w64_guide_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside, warm, frame, loaded, walks, last = -1, more; static char want[ASK_MAX];
+    static uint64_t main_thread; static int inside, warm, frame, loaded, walks, last = -1, more, turn; static char want[ASK_MAX];
     static double sum, worst; static int turns;
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside || g_off) return;
@@ -196,11 +238,15 @@ void w64_guide_poll(CPU *c)
         if (strcmp(want, g_ask)) { strcpy(want, g_ask); more = 1; }
         pthread_mutex_unlock(&g_mu);
         if (more && state != GS_BATTLE && !(more = names(want))) g_names = g_asking;
+        if (w64_deck_game() == 2 && (!loaded || (state != GS_BATTLE && (state != last || ++turn % 20 == 0)))) {      /* (it changes slowly) */
+            O = &g_slow; O->n = 0;
+            remembered(user);
+        }
         O = &g_now; O->n = 0;
         put("{\"game\":%d,\"loaded\":true,\"map\":%d,\"area\":%d", w64_deck_game(), ask_num(MAP, user), ask_num(AREA, user));
         flags("s", store, SCENARIO);
         flags("t", store, TREASURE);
-        put(",\"areas\":{%.*s}}", (int)g_names.n, g_names.b);
+        put("%.*s,\"areas\":{%.*s}}", (int)g_slow.n, g_slow.b, (int)g_names.n, g_names.b);
         loaded = 1;
     } else in = 0;
     if (!in || g_off) {

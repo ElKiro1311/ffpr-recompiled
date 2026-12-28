@@ -27,7 +27,7 @@
     <string name="opt_deck">Dual-screen mode</string>
     <string name="opt_deck_help">The game on the top screen; the map, your party, the items and the boosts on the other one. For all six games. Choose it before opening one.</string>
     <string name="opt_guide">Guide</string>
-    <string name="opt_guide_help">On the other screen: what is left to find where you are, and a hint when you ask. Final Fantasy I, for now.</string>
+    <string name="opt_guide_help">On the other screen: what is left to find where you are, and a hint when you ask. Final Fantasy I and II, for now.</string>
     <string name="deck_map">Map</string>
     <string name="deck_battle">Battle</string>
     <string name="deck_items">Items</string>
@@ -151,20 +151,34 @@
     <string name="guide_of_chests">%1$d of %2$d chests</string>
     <string name="guide_where">Show where</string>
     <string name="guide_where_help">Tells you which floor</string>
+    <string name="guide_where_town">Tells you which part</string>
     <string name="guide_mark">Show on map</string>
     <string name="guide_mark_help">Marks the exact spots</string>
     <string name="guide_mark_far">The map can mark a chest once you are on its floor.</string>
+    <string name="guide_mark_far_town">The map can mark a chest once you are in its part.</string>
     <string name="guide_unmark">Hide marks</string>
     <string name="guide_this_floor">On this floor</string>
+    <string name="guide_this_floor_town">In this part</string>
     <string name="guide_other_floor">On another floor</string>
+    <string name="guide_other_floor_town">In another part</string>
     <string name="guide_other_floors">On other floors</string>
+    <string name="guide_other_floors_town">In other parts</string>
     <string name="guide_none">none</string>
     <string name="guide_on_floors">%1$s on %2$d floors</string>
+    <string name="guide_on_floors_town">%1$s in %2$d parts</string>
     <string name="guide_here">%d here</string>
+    <plurals name="guide_more">
+        <item quantity="one">%d more</item>
+        <item quantity="other">%d more</item>
+    </plurals>
     <plurals name="guide_elsewhere">
         <item quantity="one">%d on another floor</item>
         <item quantity="other">%d elsewhere</item>
     </plurals>
+    <string name="guide_last_here">Last chance here</string>
+    <string name="guide_last">Last chance</string>
+    <string name="guide_save">Save first.</string>
+    <string name="guide_save_then">Then have a last look around.</string>
     <string name="guide_clear">Nothing to miss here.</string>
     <string name="guide_stuck">Stuck?</string>
     <string name="guide_nudge">Show a nudge</string>
@@ -188,6 +202,13 @@
     </plurals>
     <string name="guide_can_get_sub">You can still get what is left.</string>
     <string name="guide_all_found">Nothing missed here.</string>
+    <plurals name="guide_missed">
+        <item quantity="one">%d missed for good</item>
+        <item quantity="other">%d missed for good</item>
+    </plurals>
+    <string name="guide_older">An older save may still help.</string>
+    <string name="guide_missed_same">Other chests hold the same.</string>
+    <string name="guide_missed_some">Some of this is in other chests too.</string>
     <string name="guide_settings">Guide settings</string>
     <string name="guide_how_much">How much to show</string>
     <string name="guide_counts">Counts only</string>
@@ -204,9 +225,13 @@
         <item quantity="other">You can go back for them.</item>
     </plurals>
     <string name="guide_on_this_floor">%1$s on this floor</string>
+    <string name="guide_on_this_floor_town">%1$s in this part</string>
     <string name="guide_on_other_floor">%1$s on another floor</string>
+    <string name="guide_on_other_floor_town">%1$s in another part</string>
     <string name="guide_on_other_floors">%1$s on other floors</string>
+    <string name="guide_on_other_floors_town">%1$s in other parts</string>
     <string name="guide_mark_rest">The others once you are on their floor.</string>
+    <string name="guide_mark_rest_town">The others once you are in their part.</string>
     <string name="guide_first">A nudge</string>
     <string name="guide_second">The answer</string>
     <string name="guide_still_stuck">Still stuck?</string>

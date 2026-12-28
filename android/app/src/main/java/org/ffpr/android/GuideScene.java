@@ -5,9 +5,13 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** The inside of a place of each kind, drawn here in squares, dark on the window: behind the headline one even tone, below it the room with the chests on its floor. It shows
  *  the kind of the place and nothing of this one place: the party sees that much. When the chests take the room, only its floor is there. */
 final class GuideScene {
+    static final int TOWN = 1;
     private static final int Q = 8;                         // a square
     private static final int NIGHT = 0x060930, PALE = 0xaebbec, GLOW = 0x4670d6;
     private static final Paint fill = new Paint(), still = new Paint();
@@ -52,20 +56,26 @@ final class GuideScene {
     }
     private void walls(int look) {
         switch (look) {
+        case TOWN: town(); break;
         case 2: castle(); break;
         case 3: cave(); break;
         case 4: tower(); break;
         case 5: falls(); break;
         case 6: shrine(); break;
+        case 7: ship(); break;
+        case 8: forest(); break;
         default:                                            // (of no kind that is known: a floor, and nothing that may be wrong)
         }
     }
     private void floor(int look, boolean all) {
         switch (look) {
+        case TOWN: slabs(9); break;
         case 2: slabs(15); break;
-        case 3: soil(9, 0.3, all ? new float[][] { { 63, 5, 1.8f }, { 68, 3, 1.3f }, { 90, 8, 2 }, { 131, 11, 2.2f }, { 137, 6, 1.5f }, { 147, 14, 2.6f } } : new float[0][]); break;
+        case 3: soil(9, 0.3, all ? new float[][] { { 63, 5, 1.8f }, { 68, 3, 1.3f }, { 90, 8, 2 }, { 131, 11, 2.2f }, { 137, 6, 1.5f }, { 147, 14, 2.6f } } : new float[0][], false); break;
         case 4: slabs(19); break;
         case 5: water(); break;
+        case 7: slabs(41); break;
+        case 8: soil(5, 0.2, new float[0][], all); break;
         default: slabs(0);
         }
     }
@@ -106,11 +116,50 @@ final class GuideScene {
         part(0, ground, wide, 1, PALE, 44);
         if (joint > 0) for (int x = joint / 2; x < wide; x += joint) part(x, ground + 1, 1, free - 2, PALE, 16);
     }
-    private void stars(int[][] at) {
+    /** Only in the sky: those that a house would hide, or touch, are left out. */
+    private void stars(int[][] at, List<int[]> houses) {
         for (int[] i : at) {
             int x = i[0], y = top + 2 + Math.round(i[1] * u);
-            if (y < ground - 8) part(x, y, 1, 1, PALE, x % 3 == 0 ? 150 : 100);
+            boolean hidden = y >= ground - 8;
+            for (int[] h : houses) hidden |= x > h[0] - 4 && x < h[0] + h[1] + 3 && y > h[2] - 4;
+            if (!hidden) part(x, y, 1, 1, PALE, x % 3 == 0 ? 150 : 100);
         }
+    }
+
+    private void town() {
+        int count = 0, all = 0;                             // the houses, each other one turned to the street: as many as are whole, from side to side
+        for (int is; all + (is = n(count % 2 == 0 ? 34 : 24)) + count * n(6) + 2 * n(5) <= wide; count++) all += is;
+        float air = (wide - 2 * n(5) - all) / (float) Math.max(1, count - 1);
+        List<int[]> houses = new ArrayList<>();
+        for (int k = 0, from = n(5); k < count; k++) {
+            boolean side = k % 2 == 0;
+            int x = from + Math.round(k * air), w = side ? n(34) : n(24), walls = Math.min(n(side ? 17 : 20), ground - top - 8), roof = n(side ? 9 : 12), eave = ground - walls, mid = x + w / 2;
+            from += w;
+            houses.add(new int[] { x, w, eave - roof - (side ? n(5) : 1) });
+            part(x, eave, w, walls, NIGHT, 84);
+            for (int i = 0; i < roof; i++) {
+                int in = side ? i * n(5) / roof : Math.round((w / 2f + 1) * i / roof);
+                part(x - 1 + in, eave - 1 - i, w + 2 - 2 * in, 1, NIGHT, 122);
+                part(x - 1 + in, eave - 1 - i, 1, 1, PALE, 58);
+                part(x + w - in, eave - 1 - i, 1, 1, PALE, 30);
+            }
+            part(x - 1, eave, w + 2, 1, PALE, 34);
+            if (side) {
+                part(x - 1 + n(5), eave - roof - 1, w + 2 - 2 * n(5), 1, PALE, 58);
+                part(x + w - n(11), eave - roof - n(5), n(4), n(5), NIGHT, 122);
+                part(x + w - n(11), eave - roof - n(5), n(4), 1, PALE, 50);
+            }
+            int pane = Math.max(2, n(4)), sill = eave + n(3);
+            for (int i = 0; i < (side ? 3 : 1); i++) {
+                int at = side ? x + n(4) + i * n(11) : mid - pane / 2;
+                if (behind(at - 1, side && i == 1 ? ground : sill + pane)) continue;
+                if (side && i == 1) { part(at - 1, ground - n(9), n(6), n(9), NIGHT, 90); part(at - 1, ground - n(9), n(6), 1, PALE, 44); continue; }
+                part(at, sill, pane, pane, GLOW, 120);
+                part(at, sill, pane, 1, PALE, 70);
+                if (pane > 2) part(at + pane / 2, sill, 1, pane, NIGHT, 90);
+            }
+        }
+        stars(new int[][] { { 9, 3 }, { 21, 11 }, { 38, 1 }, { 45, 9 }, { 52, 5 }, { 67, 3 }, { 76, 8 }, { 83, 2 }, { 97, 5 }, { 111, 9 }, { 120, 3 }, { 134, 6 }, { 147, 2 } }, houses);
     }
 
     private void castle() {
@@ -150,11 +199,11 @@ final class GuideScene {
         arch(110, 11 * u, 17 * u, NIGHT, 110, 52);          // a hollow in the wall, with some light in it
         arch(111, 7 * u, 11 * u, GLOW, 70, 0);
     }
-    /** The bare ground, with the stones on it that the chests hide whole or leave free. */
-    private void soil(double seed, double steep, float[][] stones) {
+    /** The bare ground, with the stones on it that the chests hide whole or leave free, or with grass. */
+    private void soil(double seed, double steep, float[][] stones, boolean grown) {
         float[][] free = java.util.Arrays.stream(stones).filter(i -> !behind(i[0], ground) || ground - u * i[1] > over).toArray(float[][]::new);
         for (int x = 0; x < wide; x++) {
-            int y = (int) Math.round(ground + rough(x, seed) * steep - spike(free, x));
+            int grass = !grown ? 0 : x * 7 % 5 == 0 ? 3 : x * 11 % 7 < 2 ? 2 : 0, y = (int) Math.round(ground + rough(x, seed) * steep - spike(free, x)) - grass;
             part(x, y, 1, high - y, NIGHT, 125);
             part(x, y, 1, 1, PALE, 46);
         }
@@ -219,7 +268,7 @@ final class GuideScene {
         ceiling(105);
         for (int x = 2; x < wide; x += 4) part(x, top + 1, 2, 1, PALE, 26);
         part(0, top + 3, wide, 1, PALE, 26);
-        stars(new int[][] { { 23, 7 }, { 26, 22 }, { 49, 12 }, { 53, 27 }, { 73, 8 }, { 78, 21 }, { 88, 5 }, { 98, 14 }, { 104, 25 }, { 127, 6 }, { 133, 21 } });
+        stars(new int[][] { { 23, 7 }, { 26, 22 }, { 49, 12 }, { 53, 27 }, { 73, 8 }, { 78, 21 }, { 88, 5 }, { 98, 14 }, { 104, 25 }, { 127, 6 }, { 133, 21 } }, new ArrayList<>());
         int step = n(27), w = Math.max(4, n(8));
         for (int k = 0, x = n(4); x < wide; k++, x += step) {
             boolean broken = k % 7 == 3;                    // (nobody has looked after it for a long time)
@@ -239,6 +288,52 @@ final class GuideScene {
                 part(x + w - 1 + n(2), ground - 2, n(5), 2, NIGHT, 140);
                 part(x + w + n(9), ground - 1, n(3), 1, NIGHT, 140);
             }
+        }
+    }
+
+    private void ship() {
+        ceiling(108);
+        for (int y = top + 3 + n(9); y < ground; y += n(9)) part(0, y, wide, 1, NIGHT, 64);
+        int step = n(38);
+        for (int x = n(9), k = 0; x < wide + step; x += step, k++) {
+            for (int y = top + 3; y < ground; y++) {        // a rib of the hull, bent to the keel
+                double down = (y - top - 3) / (double) Math.max(1, ground - top - 3);
+                float in = (float) Math.round(n(4) * (1 - down) * (1 - down));
+                part(x - n(3) - in, y, n(5) + 2 * in, 1, NIGHT, 116);
+                part(x - n(3) - in, y, 1, 1, PALE, 40);
+            }
+            int mid = x + step / 2, r = Math.min(Math.max(4, n(7)), (over - top - 6 - n(2)) / 2), cy = top + 4 + r + n(2);
+            if (r < 3 || mid + r + 1 > wide) continue;
+            for (int i = -r; i < r; i++) {                  // the sea through a round window
+                double out = (i + 0.5) / r;
+                int half = (int) Math.round(r * Math.sqrt(1 - out * out)), sea = cy + (int) Math.round(Math.sin((mid + i) * 0.7) * 0.6 + 1);
+                part(mid + i, cy - half - 1, 1, 2 * half + 2, NIGHT, 130);
+                part(mid + i, cy - half, 1, 2 * half, GLOW, 44);
+                part(mid + i, Math.max(cy - half, sea), 1, Math.max(0, cy + half - Math.max(cy - half, sea)), GLOW, 96);
+                if (half > 1) part(mid + i, sea, 1, 1, PALE, 60);
+                part(mid + i, cy - half - 1, 1, 1, PALE, 66);
+            }
+        }
+    }
+
+    private void forest() {
+        int[][] trunks = { { 8, 9 }, { 33, 5 }, { 47, 11 }, { 72, 6 }, { 93, 8 }, { 112, 5 }, { 129, 12 }, { 150, 6 } };
+        for (int x = 0; x < wide; x += 1) {                 // far ones, a wall of them
+            if (Math.sin(x * 0.9) + Math.sin(x * 0.37 + 2) > 0.7) part(x, top + 3, 1, ground - top - 3, NIGHT, 44);
+        }
+        for (int[] i : trunks) {
+            int w = Math.max(2, Math.round(i[1] * Math.max(0.6f, u)));
+            for (int y = top + n(6); y < ground; y++) {
+                int root = Math.max(0, n(6) - (ground - y)), out = root * root / Math.max(2, n(6));
+                part(i[0] - w / 2 - out, y, w + 2 * out, 1, NIGHT, 112);
+                part(i[0] - w / 2 - out, y, 1, 1, PALE, 40);
+            }
+            if (w > 6) for (int k = 0; k < 3; k++) part(i[0] - w / 2 + 2 + k * 5 % (w - 3), top + n(11) + k * n(7), 1, n(5), PALE, 24);
+        }
+        for (int x = 0; x < wide; x++) {                    // the leaves, one roof
+            int leaf = (int) Math.round(top + 2 + (Math.abs(Math.sin(x * 0.19)) * 5 + Math.abs(Math.sin(x * 0.47 + 1)) * 3) * Math.max(0.5, u));
+            part(x, 0, 1, leaf, NIGHT, 116);
+            part(x, leaf, 1, 1, PALE, 44);
         }
     }
 }

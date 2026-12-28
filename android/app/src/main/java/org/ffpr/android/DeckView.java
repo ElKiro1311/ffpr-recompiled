@@ -387,7 +387,7 @@ final class DeckView extends View {
         }
         drawParty(c);
         if (tab == GUIDE) {                              // (it is as high as what it says)
-            float top = note.bottom - guide.noteHigh() * guideScale();
+            float top = note.bottom - guide.noteHigh(note.width() / guideScale()) * guideScale();
             if (top != note.top) {
                 note.top = top;
                 paints[5] = new LinearGradient(0, top, 0, note.bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
@@ -402,7 +402,7 @@ final class DeckView extends View {
         if (tab == GUIDE) {
             box(c, note, 5);
             guide.note(c, note, guideScale());
-            if (now.state != DeckState.BATTLE) {
+            if (guide.sure() && now.state != DeckState.BATTLE) {
                 float k = Math.round(5 * guideScale()), x = note.right - 22 * k;
                 GuideArt.draw(c, GuideArt.ASLEEP, k, x, note.top - 17 * k, 1);
                 GuideArt.draw(c, GuideArt.DREAM, Math.round(3 * guideScale()), x + 12 * k, note.top - 24 * k, 0.8f);

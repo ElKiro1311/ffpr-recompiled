@@ -26,7 +26,7 @@
     <string name="opt_deck">Modo de dos pantallas</string>
     <string name="opt_deck_help">El juego en la pantalla de arriba; el mapa, tu grupo, los objetos y las ayudas en la otra. Vale para los seis juegos. Elígelo antes de abrir uno.</string>
     <string name="opt_guide">Guía</string>
-    <string name="opt_guide_help">En la otra pantalla: lo que te queda por encontrar donde estás, y una pista si la pides. Final Fantasy I, por ahora.</string>
+    <string name="opt_guide_help">En la otra pantalla: lo que te queda por encontrar donde estás, y una pista si la pides. Final Fantasy I y II, por ahora.</string>
     <string name="deck_map">Mapa</string>
     <string name="deck_battle">Combate</string>
     <string name="deck_items">Objetos</string>
@@ -150,20 +150,34 @@
     <string name="guide_of_chests">%1$d de %2$d cofres</string>
     <string name="guide_where">Mostrar dónde</string>
     <string name="guide_where_help">Dice si hay en este piso</string>
+    <string name="guide_where_town">Dice si hay en esta parte</string>
     <string name="guide_mark">Ver en el mapa</string>
     <string name="guide_mark_help">Marca el sitio exacto</string>
     <string name="guide_mark_far">El mapa puede marcar un cofre cuando estés en su piso.</string>
+    <string name="guide_mark_far_town">El mapa puede marcar un cofre cuando estés en su parte.</string>
     <string name="guide_unmark">Quitar marcas</string>
     <string name="guide_this_floor">En este piso</string>
+    <string name="guide_this_floor_town">En esta parte</string>
     <string name="guide_other_floor">En otro piso</string>
+    <string name="guide_other_floor_town">En otra parte</string>
     <string name="guide_other_floors">En otros pisos</string>
+    <string name="guide_other_floors_town">En otras partes</string>
     <string name="guide_none">ninguno</string>
     <string name="guide_on_floors">%1$s en %2$d pisos</string>
+    <string name="guide_on_floors_town">%1$s en %2$d partes</string>
     <string name="guide_here">%d aquí</string>
+    <plurals name="guide_more">
+        <item quantity="one">%d más</item>
+        <item quantity="other">%d más</item>
+    </plurals>
     <plurals name="guide_elsewhere">
         <item quantity="one">%d en otro piso</item>
         <item quantity="other">%d en otra parte</item>
     </plurals>
+    <string name="guide_last_here">Última oportunidad</string>
+    <string name="guide_last">Última oportunidad</string>
+    <string name="guide_save">Guarda antes.</string>
+    <string name="guide_save_then">Luego echa un último vistazo.</string>
     <string name="guide_clear">Aquí no te dejas nada.</string>
     <string name="guide_stuck"></string>
     <string name="guide_nudge">Ver una pista</string>
@@ -187,6 +201,13 @@
     </plurals>
     <string name="guide_can_get_sub">Todavía puedes conseguir lo que queda.</string>
     <string name="guide_all_found">Aquí no te dejaste nada.</string>
+    <plurals name="guide_missed">
+        <item quantity="one">%d perdido</item>
+        <item quantity="other">%d perdidos</item>
+    </plurals>
+    <string name="guide_older">Quizá ayude una partida anterior.</string>
+    <string name="guide_missed_same">Otros cofres guardan lo mismo.</string>
+    <string name="guide_missed_some">Parte de esto también está en otros cofres.</string>
     <string name="guide_settings">Ajustes de la guía</string>
     <string name="guide_how_much">Cuánto mostrar</string>
     <string name="guide_counts">Solo números</string>
@@ -203,9 +224,13 @@
         <item quantity="other">Puedes volver a por lo que queda.</item>
     </plurals>
     <string name="guide_on_this_floor">%1$s en este piso</string>
+    <string name="guide_on_this_floor_town">%1$s en esta parte</string>
     <string name="guide_on_other_floor">%1$s en otro piso</string>
+    <string name="guide_on_other_floor_town">%1$s en otra parte</string>
     <string name="guide_on_other_floors">%1$s en otros pisos</string>
+    <string name="guide_on_other_floors_town">%1$s en otras partes</string>
     <string name="guide_mark_rest">Los demás, cuando estés en su piso.</string>
+    <string name="guide_mark_rest_town">Los demás, cuando estés en su parte.</string>
     <string name="guide_first">Una pista</string>
     <string name="guide_second">La respuesta</string>
     <string name="guide_still_stuck">¿Sigues sin verlo?</string>
