@@ -406,6 +406,8 @@ static int keep_sprite(uint64_t sprite, int *w, int *h, int how)
 }
 /* The drawing of the world that the game shows in a corner, with its points (GpsPoint). */
 static uint64_t world(uint64_t ui) { return get(fld(fld(fld(ui, "gpsOverlay"), "gpsView"), "image"), "get_sprite"); }
+/* WHY: the game counts these points on a drawing of 800 pixels, also where its picture is smaller (512 in Final Fantasy V). */
+#define WORLD_DRAWING 800.0
 static void towns(uint64_t ui, int w, int h)
 {
     uint64_t l = fld(fld(ui, "gpsOverlay"), "gpsPointList"); int n = l ? (int)rd32(l + 24) : 0, k = 0;
@@ -413,7 +415,7 @@ static void towns(uint64_t ui, int w, int h)
         uint64_t o = at(l, i), v = quick(o, "get_Pos");
         float p[2]; memcpy(p, &v, 8);
         if (!o || !flag(o, "get_IsEnable") || flag(o, "get_IsIconOff")) continue;
-        put("%s[%.4f,%.4f,%d,%d,", k++ ? "," : "", (double)p[0], (double)p[1], num(o, "get_IconType"), flag(o, "get_IsTraverse"));
+        put("%s[%.4f,%.4f,%d,%d,", k++ ? "," : "", (double)p[0] * w / WORLD_DRAWING, (double)p[1] * h / WORLD_DRAWING, num(o, "get_IconType"), flag(o, "get_IsTraverse"));
         message(quick(o, "get_AreaMesId"));
         put("]");
     }
