@@ -232,9 +232,19 @@ static void uses(uint64_t par)
     for (int l = 1; l <= 8; l++) put("%s%d,%d", l > 1 ? "," : "", left[l], most[l]);
     put("]");
 }
-/* Who is in the party (the game's own questions, GetMemberIndexList and GetMemberData, take some milliseconds). */
-static void party(uint64_t ud)
+/* WHY: a battle has values of its own for each one of the party, and the game only writes them back when it is over. */
+static uint64_t fighter(uint64_t units, int id)
 {
+    for (int i = 0, n = units ? (int)rd32(units + 24) : 0; i < n && i < 8; i++) {
+        uint64_t u = at(units, i);
+        if (num(quick(u, "get_ownedCharacterData"), "get_Id") == id) return quick(quick(u, "get_BattleUnitDataInfo"), "get_Parameter");
+    }
+    return 0;
+}
+/* Who is in the party (the game's own questions, GetMemberIndexList and GetMemberData, take some milliseconds). */
+static void party(uint64_t ud, int fights)
+{
+    uint64_t units = fights ? get(ask("Last.Battle", "BattlePlugManager", "Instance", 0, NULL), "GetPlayerUnits") : 0;
     uint64_t places, people; int n = list(quick(ud, "get_corpsList"), &places), all = list(quick(ud, "get_OwnedCharacterList"), &people), k = 0;
     put(",\"party\":[");
     for (int i = 0; i < n && i < 8; i++) {
@@ -242,6 +252,8 @@ static void party(uint64_t ud)
         uint64_t m = 0, par;
         for (int j = 0; id && j < all && !m; j++) if (num(at(people, j), "get_Id") == id) m = at(people, j);
         if (!(par = quick(m, "get_Parameter"))) continue;
+        uint64_t now = fighter(units, id);
+        if (now) par = now;
         put("%s{\"n\":", k++ ? "," : "");
         text(quick(m, "get_Name"));
         put(",\"id\":%d,\"job\":%d,", id, num(m, "get_JobId"));
@@ -582,7 +594,7 @@ void w64_deck_poll(CPU *c)
     O = &g_now;
     O->n = 0;
     put("{\"state\":%d%.*s", state, (int)g_slow.n, g_slow.b);
-    if (ud) party(ud);
+    if (ud) party(ud, state == GS_BATTLE);
     if (ud && state == GS_BATTLE) foes();
     t3 = w64_now_ns();
     if (ud && state != GS_BATTLE && state != GS_MAP) map(ud, state);
