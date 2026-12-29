@@ -51,6 +51,8 @@ final class SaveTransfer {
 
     private static File myGames(Context c, String game) { return new File(Games.userDir(c, game), "C/Users/Player/Documents/My Games/" + game + " PR/Steam/" + ACCOUNT); }
 
+    static SaveCopies copies(Context c, String game) { return new SaveCopies(Games.userDir(c, game), myGames(c, game), SETTINGS); }
+
     private List<Doc> children(Uri tree, String id) {
         List<Doc> out = new ArrayList<>();
         try (Cursor c = cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), new String[] {
@@ -78,7 +80,8 @@ final class SaveTransfer {
         if (depth < 5) for (Doc d : ds) if (d.dir) find(tree, d.id, d.name, game, depth + 1, out);
     }
 
-    String bring(Uri tree) throws IOException {
+    String bring(Uri tree) throws IOException { synchronized (SaveCopies.LOCK) { return bringAll(tree); } }
+    private String bringAll(Uri tree) throws IOException {
         Map<String, Found> found = new LinkedHashMap<>();
         String id = DocumentsContract.getTreeDocumentId(tree), game = null, last = "";
         // (the folder picked can be inside a game's: its path says which)
@@ -91,6 +94,7 @@ final class SaveTransfer {
             String g = Games.KNOWN[i];
             Found f = found.get(g);
             if (f == null) continue;
+            copies(ctx, g).finish();
             File dest = myGames(ctx, g), part = new File(dest.getPath() + ".part");
             clear(part);
             part.mkdirs();
@@ -124,10 +128,12 @@ final class SaveTransfer {
         return DocumentsContract.getDocumentId(u);
     }
 
-    String take(Uri tree) throws IOException {
+    String take(Uri tree) throws IOException { synchronized (SaveCopies.LOCK) { return takeAll(tree); } }
+    private String takeAll(Uri tree) throws IOException {
         String account = ctx.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getString(PREF_ACCOUNT, ACCOUNT);
         StringBuilder names = new StringBuilder();
         for (String g : Games.KNOWN) {
+            copies(ctx, g).finish();
             File[] fs = myGames(ctx, g).listFiles(f -> f.isFile() && !f.getName().equals(SETTINGS));
             if (fs == null || fs.length == 0) continue;
             String to = folder(tree, folder(tree, folder(tree, DocumentsContract.getTreeDocumentId(tree), g + " PR"), "Steam"), account);

@@ -1,5 +1,6 @@
 package org.ffpr.android;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -20,8 +21,10 @@ import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLControllerManager;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
 
 /**
  * Runs one game: SDL3 hosts the window, input and audio; libmain.so is the Win64 runtime that runs the
@@ -33,7 +36,7 @@ public class GameActivity extends SDLActivity {
     static final int RENDER_MAX = 1280;
 
     /** The game that this process runs, null until one starts. */
-    static String running;
+    static volatile String running;
 
     static Intent intent(Context c, Games.Game g) {
         c.getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).edit().putString(Launcher.PREF_LAST, g.name).apply();
@@ -45,6 +48,7 @@ public class GameActivity extends SDLActivity {
     @Override protected String[] getArguments() {
         File user = Games.userDir(this, String.valueOf(getIntent().getStringExtra(EXTRA_NAME)));
         user.mkdirs();
+        readySaves();
         return new String[] { String.valueOf(getIntent().getStringExtra(EXTRA_DIR)), user.getAbsolutePath() };
     }
 
@@ -137,9 +141,50 @@ public class GameActivity extends SDLActivity {
     }
 
     @Override protected void onStop() {
+        if (running != null) {
+            SaveCopies copies = SaveTransfer.copies(this, running);
+            new Thread(() -> copySaves(copies), "ffpr-copies").start();
+        }
         unseen = true;
         if (earned != null) earned.hold(true);
         super.onStop();
+    }
+
+    private void copySaves(SaveCopies copies) {
+        if (!getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_COPIES, false)) return;
+        try { copies.keep(); }
+        catch (Throwable t) { Log.w("ffpr", "no copy of the saves", t); }
+    }
+
+    private boolean stuck;
+
+    private void readySaves() {
+        SaveCopies copies = SaveTransfer.copies(this, running);
+        for (String why; (why = finish(copies)) != null; ) askAgain(why);
+        copySaves(copies);
+    }
+    private static String finish(SaveCopies copies) {
+        try { copies.finish(); return null; }
+        catch (IOException | RuntimeException e) { return String.valueOf(e.getMessage()); }
+    }
+    private void askAgain(String why) {
+        CountDownLatch again = new CountDownLatch(1);
+        runOnUiThread(() -> {
+            stuck = true;
+            if (isDestroyed()) { close(); return; }
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setMessage(getString(R.string.copies_stuck, running, why))
+                    .setPositiveButton(R.string.btn_try_again, (d, w) -> { stuck = false; again.countDown(); })
+                    .setNegativeButton(R.string.btn_close, (d, w) -> close())
+                    .setOnCancelListener(d -> close())
+                    .show();
+        });
+        try { again.await(); }
+        catch (InterruptedException ignored) { }
+    }
+    private void close() {
+        finish();
+        Process.killProcess(Process.myPid());
     }
 
     /** Called by android_main.c when the game gives an achievement, or several at once (a save brought from a PC): the first is named. */
@@ -227,6 +272,7 @@ public class GameActivity extends SDLActivity {
     }
 
     @Override protected void onDestroy() {
+        if (stuck) Process.killProcess(Process.myPid());
         if (deck != null) deck.close();
         getSystemService(InputManager.class).unregisterInputDeviceListener(padWatch);
         super.onDestroy();

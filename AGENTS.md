@@ -33,6 +33,7 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `gfx/bc.cpp`, `bc.h`, `bc7tables.h` | BC texture decompression for graphics chips without it (PowerVR); `hp_d3d11.cpp` uses it |
 | `android/native/android_main.c` | The native side of the app |
 | `android/app/src/main/java/org/ffpr/android/` | `Launcher` is the list, `PlayActivity` what the shortcuts open, `GameActivity` runs the game. A process runs one game and ends with it. `GameVersions` reads each copy's Unity and game version from its `globalgamemanagers` and holds the versions the app knows. Copying another version over a game, `GameImporter` takes all its files out first; the mark in the folder (`Games.COPY_MARK`) says what is half done, so that a cut copy never mixes two versions |
+| `SaveCopies.java`, `App.java` | The copies of the saves and the way back. The number in a copy's name says the order, its date is only shown. A way back makes a whole new folder and then changes the two folders by their names (`saves kept/ready`, `saves kept/was`), so that the saves are never half old and half new. If the app dies between the two names, `finish` ends it: `App` at each start of the process, also when RecompLauncher asks; `GameActivity` before the game runs; `SaveTransfer` and each copy before they touch the saves |
 | `host/` | The same runtime as a Linux x86-64 program |
 
 Guest memory is the memory of the process: a guest pointer is a host pointer. Windows functions are tables of

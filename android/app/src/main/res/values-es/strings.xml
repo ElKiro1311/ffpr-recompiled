@@ -14,6 +14,16 @@
     <string name="msg_saves_out">Partidas copiadas: %1$s. En el PC van en Documentos\\My Games, con el juego cerrado.</string>
     <string name="err_no_saves">No hay partidas en esta carpeta. En el PC están en Documentos\\My Games\\FINAL FANTASY … PR: copia aquí esa carpeta y elígela.</string>
     <string name="err_no_saves_here">Todavía no hay partidas.</string>
+    <string name="opt_copies">Guardar copias de las partidas: las de cada juego al abrirlo y al pasar a otra app, si algo ha cambiado (las 10 últimas y, antes de esas, una por cada uno de 10 días)</string>
+    <string name="btn_saves_back">Volver a partidas anteriores</string>
+    <string name="btn_go_back">Volver a estas</string>
+    <string name="copies_none">Todavía no hay copias. Activa «Guardar copias de las partidas», más abajo, y la app hará una al abrir un juego que tenga partidas.</string>
+    <string name="copies_open">Este juego sigue abierto. Ciérralo primero.</string>
+    <string name="copies_ask">Todas las partidas de %1$s quedarán como estaban entonces. Las que tienes ahora se guardan antes, como la copia más reciente de esta lista.</string>
+    <string name="copies_back">%1$s vuelve a tener sus partidas de %2$s.</string>
+    <string name="copies_failed">Tus partidas están como estaban. No ha funcionado: %1$s</string>
+    <string name="copies_stuck">La vuelta a partidas anteriores de %1$s se cortó y no se puede terminar: %2$s. Las partidas están a salvo en la carpeta «saves kept», pero el juego no las encontraría, así que todavía no se abre. Prueba otra vez o reinicia el aparato.</string>
+    <string name="btn_try_again">Probar otra vez</string>
     <string name="opt_low_res">Menos resolución (máximo %1$d píxeles de ancho)</string>
     <string name="opt_touch_pad">Mostrar siempre el mando en pantalla (si no, solo cuando no hay ningún mando conectado)</string>
     <string name="opt_notice_top">Mostrar los logros conseguidos arriba a la derecha (si no, abajo a la derecha)</string>

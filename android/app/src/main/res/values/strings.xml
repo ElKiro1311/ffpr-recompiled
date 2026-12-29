@@ -15,6 +15,16 @@
     <string name="msg_saves_out">Saves copied: %1$s. On the PC they go into Documents\\My Games, with the game closed.</string>
     <string name="err_no_saves">No saves found in this folder. On the PC they are in Documents\\My Games\\FINAL FANTASY … PR: copy that folder here and choose it.</string>
     <string name="err_no_saves_here">There are no saves yet.</string>
+    <string name="opt_copies">Keep copies of the saves: of each game when you open it and when you switch away from it, if something has changed (the last 10, and before them one for each of 10 days)</string>
+    <string name="btn_saves_back">Go back to older saves</string>
+    <string name="btn_go_back">Go back to these</string>
+    <string name="copies_none">There are no copies yet. Turn on \"Keep copies of the saves\" below, and the app makes one when you open a game that has saves.</string>
+    <string name="copies_open">This game is still open. Close it first.</string>
+    <string name="copies_ask">All the saves of %1$s will be as they were then. The ones you have now are kept first, as the newest copy in this list.</string>
+    <string name="copies_back">%1$s has its saves of %2$s again.</string>
+    <string name="copies_failed">Your saves are as they were. It did not work: %1$s</string>
+    <string name="copies_stuck">Going back to older saves of %1$s was cut off and cannot be finished: %2$s. The saves are safe in the folder \"saves kept\", but the game would not find them, so it does not open yet. Try again, or start the device anew.</string>
+    <string name="btn_try_again">Try again</string>
     <string name="opt_low_res">Lower resolution (max. %1$d px wide)</string>
     <string name="opt_touch_pad">Always show the on-screen controls (without this, only while no gamepad is connected)</string>
     <string name="opt_notice_top">Show earned achievements at the top right (without this, at the bottom right)</string>

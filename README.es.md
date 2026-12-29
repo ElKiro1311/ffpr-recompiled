@@ -54,6 +54,13 @@ am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
 al lado, las que hubiera en el aparato. **Copiar partidas a una carpeta** es el camino de vuelta. Hazlo antes de desinstalar la app:
 Android borra con ella sus juegos y sus partidas.
 
+**Partidas anteriores.** Con **Guardar copias de las partidas** activado, la app copia las partidas de un juego al abrirlo, antes de que
+el juego empiece, y cuando pasas a otra app o el aparato se duerme, si algo ha cambiado. Si sales por el menú del propio juego, la copia
+se hace la próxima vez que lo abras. Quedan las 10 últimas copias y, antes de esas, una por cada uno de 10 días: suelen ocupar menos de
+medio megabyte cada una. **Volver a partidas anteriores** recupera una de ellas, y antes copia las de ahora. Las copias están en
+`saves kept`, en la carpeta de partidas y ajustes de cada juego. RecompLauncher no las ve, y al desinstalar la app también se borran.
+Con menos de 64 MB libres no se hace ninguna copia ni se puede volver atrás.
+
 **Partidas en la nube.** Con [RecompLauncher](https://recomplauncher.com) en el mismo aparato, sus partidas en la nube funcionan sin
 configurar nada: la app lleva la «puerta de partidas» de RecompLauncher, que deja solo a RecompLauncher (comprueba su nombre y su
 firma) copiar las partidas de los seis juegos, y nada más, mientras no hay ningún juego abierto.

@@ -54,6 +54,13 @@ am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
 were on the device in a folder next to them. **Copy saves to a folder** is the way back. Do that before uninstalling the app:
 Android deletes its games and saves with it.
 
+**Older saves.** With **Keep copies of the saves** on, the app copies the saves of a game when you open it, before the game runs, and
+when you switch to another app or the device goes to sleep, if something has changed. After you quit in the game's own menu, the copy
+is made the next time you open it. The last 10 copies stay, and before them one for each of 10 days: usually less than half a megabyte
+each. **Go back to older saves** puts one of them back, and copies the saves of now first. The copies are in `saves kept`, in the
+folder of each game's saves and settings. RecompLauncher does not see them, and uninstalling the app deletes them too. With less than
+64 MB free, no copy is made and there is no going back.
+
 **Cloud saves.** With [RecompLauncher](https://recomplauncher.com) on the same device, its cloud saves work with nothing to set up:
 the app has RecompLauncher's save door, which lets RecompLauncher alone (it checks its name and signature) copy the saves of the
 six games, and nothing else, while no game is open.
