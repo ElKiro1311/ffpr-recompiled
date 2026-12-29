@@ -88,7 +88,7 @@ sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
 
 - V: todavía no.
 
-- VI: todavía no.
+- VI: 214 cofres, 50 cosas ocultas, 53 avisos y 172 pistas.
 
 **Ajustes.** Si el aparato se calienta, **Menos resolución** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
 uno que importes: un `.zip` de Adrenotools o un `.so`.

@@ -92,7 +92,7 @@ how much it shows. It uses no network. It is off until you turn it on.
 
 - V: not yet.
 
-- VI: not yet.
+- VI: 214 chests, 50 hidden things, 53 warnings and 172 nudges.
 
 **Settings.** If the device gets hot, **Lower resolution** helps a little. If its own Vulkan driver gives trouble, the app can
 use one that you import: an Adrenotools `.zip` or an `.so`.
