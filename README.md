@@ -90,7 +90,7 @@ how much it shows. It uses no network. It is off until you turn it on.
 
 - IV: not yet.
 
-- V: not yet.
+- V: 216 chests, 45 hidden things, 44 warnings and 122 nudges.
 
 - VI: not yet.
 

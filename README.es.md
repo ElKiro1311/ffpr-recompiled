@@ -86,7 +86,7 @@ sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
 
 - IV: todavía no.
 
-- V: todavía no.
+- V: 216 cofres, 45 cosas ocultas, 44 avisos y 122 pistas.
 
 - VI: todavía no.
 
