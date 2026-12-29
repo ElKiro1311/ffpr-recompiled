@@ -27,7 +27,7 @@
     <string name="opt_deck">Dual-screen mode</string>
     <string name="opt_deck_help">The game on the top screen; the map, your party, the items and the boosts on the other one. For all six games. Choose it before opening one.</string>
     <string name="opt_guide">Guide</string>
-    <string name="opt_guide_help">On the other screen: what is left to find where you are, and a hint when you ask. Final Fantasy I and II, for now.</string>
+    <string name="opt_guide_help">On the other screen: what is left to find where you are, and a hint when you ask. Games without a guide stay as they are.</string>
     <string name="deck_map">Map</string>
     <string name="deck_battle">Battle</string>
     <string name="deck_items">Items</string>

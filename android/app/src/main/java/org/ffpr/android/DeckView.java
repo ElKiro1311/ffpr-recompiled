@@ -277,6 +277,9 @@ final class DeckView extends View {
         arrow.close();
     }
 
+    private float noteTop() { return note.bottom - guide.noteHigh(note.width() / guideScale()) * guideScale(); }
+    /** Whether the guide has the whole page: when it needs that, or when the note with its warning would leave the map no room. */
+    private boolean guideFills() { return tab == GUIDE && (guide.whole() || guide.warns() && noteTop() - body.top < 100 * guideScale()); }
     private float guideScale() { return u / 10.8f; }
 
     private void box(Canvas c, RectF r, int which) { box(c, r, which, false, false); }
@@ -379,7 +382,7 @@ final class DeckView extends View {
         w += write(c, thousands.format(now.gil), head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
         w += write(c, String.format(Locale.ROOT, "%d:%02d", now.seconds / 3600, now.seconds / 60 % 60), head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
         write(c, leaving ? here.place : now.place, head.left + pad, base, 4.4f * u, GOLD, true, -1, head.width() - w - 12 * u);
-        if (tab == GUIDE && guide.whole()) {
+        if (guideFills()) {
             box(c, page, 4);
             guide.draw(c, page, guideScale());
             drawBar(c);
@@ -387,7 +390,7 @@ final class DeckView extends View {
         }
         drawParty(c);
         if (tab == GUIDE) {                              // (it is as high as what it says)
-            float top = note.bottom - guide.noteHigh(note.width() / guideScale()) * guideScale();
+            float top = noteTop();
             if (top != note.top) {
                 note.top = top;
                 paints[5] = new LinearGradient(0, top, 0, note.bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);

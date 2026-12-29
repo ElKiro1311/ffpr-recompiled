@@ -72,11 +72,23 @@ tiendas, tu grupo, los objetos con lo que hacen, los enemigos con su vida durant
 con un toque. **Ocultar** la cierra hasta que vuelvas al juego. Viene apagado. Una tele o un monitor siguen copiando el
 juego.
 
-**Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla. Por ahora
-conoce Final Fantasy I y II; con los demás juegos no cambia nada. Cuenta los cofres que quedan donde estás y los enseña en el mapa si se lo
+**Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla. Conoce
+los juegos de abajo; con los demás no cambia nada. Cuenta los cofres que quedan donde estás y los enseña en el mapa si se lo
 pides. Si te atascas da primero una pista, y la respuesta solo si vuelves a preguntar. También recuerda lo que encontraste en los
-lugares que dejaste atrás, y en Final Fantasy II avisa antes de que algo se pierda para siempre. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no se lo pides, y en
+lugares que dejaste atrás, y desde Final Fantasy II avisa antes de que algo se pierda para siempre. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no se lo pides, y en
 sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
+
+- I: 249 cofres y 37 pistas.
+
+- II: 234 cofres, 18 avisos y 63 pistas.
+
+- III: todavía no.
+
+- IV: todavía no.
+
+- V: todavía no.
+
+- VI: todavía no.
 
 **Ajustes.** Si el aparato se calienta, **Menos resolución** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
 uno que importes: un `.zip` de Adrenotools o un `.so`.

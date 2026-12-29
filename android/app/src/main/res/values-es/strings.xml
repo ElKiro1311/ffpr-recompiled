@@ -26,7 +26,7 @@
     <string name="opt_deck">Modo de dos pantallas</string>
     <string name="opt_deck_help">El juego en la pantalla de arriba; el mapa, tu grupo, los objetos y las ayudas en la otra. Vale para los seis juegos. Elígelo antes de abrir uno.</string>
     <string name="opt_guide">Guía</string>
-    <string name="opt_guide_help">En la otra pantalla: lo que te queda por encontrar donde estás, y una pista si la pides. Final Fantasy I y II, por ahora.</string>
+    <string name="opt_guide_help">En la otra pantalla: lo que te queda por encontrar donde estás, y una pista si la pides. Los juegos sin guía siguen igual.</string>
     <string name="deck_map">Mapa</string>
     <string name="deck_battle">Combate</string>
     <string name="deck_items">Objetos</string>

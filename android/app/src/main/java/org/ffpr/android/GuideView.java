@@ -92,6 +92,7 @@ final class GuideView {
     /** How each place is drawn on the way back (GuideArt.place), by its area. */
     void looks(Map<Integer, Integer> byArea) { looks = byArea; }
     boolean ready() { return now.ready; }
+    boolean warns() { return !now.lines.isEmpty(); }
     /** Whether nothing at all can be missed here. */
     boolean sure() { return now.lines.isEmpty() && now.left == 0; }
     boolean strip() { return now.ready && (marks() || now.strip != null); }
@@ -337,28 +338,40 @@ final class GuideView {
 
     // ---- what can be missed ----
 
-    private static final String[] KINDS = { GuideArt.CHEST, GuideArt.FOE, GuideArt.SEA_FOE, GuideArt.BOOK, GuideArt.FLAG };
+    private static final String[] KINDS = { GuideArt.CHEST, GuideArt.FOE, GuideArt.SEA_FOE, GuideArt.BOOK, GuideArt.FLAG, GuideArt.PIN };
     /** more: a quiet second line, may be null. */
     private static final class Row {
         final String art, text, more;
+        /** Of a line about more than one kind of thing: the second one. */
+        String beside;
         /** It says once more what the count says, for the sake of its reason. */
         boolean counted;
         Row(String art, String text, String more) { this.art = art; this.text = text; this.more = more; }
+    }
+    private static Row row(Guide.Line l, String more) {
+        Row r = new Row(KINDS[l.kind], l.text, more);
+        for (int k : Guide.ORDER) if (r.beside == null && l.of[k] > 0 && k != l.kind && !(k == Guide.SEA && l.kind == Guide.ENEMY)) r.beside = KINDS[k];
+        return r;
+    }
+    private void icon(Row r, int k, float x, float y) {
+        if (r.beside == null) { artAt(r.art, k, x, y, 1); return; }
+        artAt(r.art, k - 1, x - 2 * k, y - 2 * k, 1);
+        artAt(r.beside, k - 1, x + 2 * k, y + 2 * k, 1);
     }
     /** What the guide has to say beside the count of this place. said: a second line that is on the page already. */
     private List<Row> others(String said) {
         String first = said;
         List<Row> to = new ArrayList<>();
         for (Guide.Line l : now.lines) {
-            if (l.whole) continue;
-            to.add(new Row(KINDS[l.kind], l.text, l.more != null && l.more.equals(said) ? null : l.more));
+            if (l.counted()) continue;
+            to.add(row(l, l.more != null && l.more.equals(said) ? null : l.more));
             said = l.more;
         }
         for (Guide.Line l : now.lines) {                    // (a line that the count of this place says already can have a reason, and that is not said yet: it goes first)
-            boolean told = l.more == null || !l.whole || l.more.equals(first);
+            boolean told = l.more == null || !l.counted() || l.more.equals(first);
             for (Row r : to) told |= l.more != null && r.more != null && r.more.contains(l.more);
             if (told) continue;
-            to.add(0, new Row(KINDS[l.kind], l.text, l.more));
+            to.add(0, row(l, l.more));
             to.get(0).counted = true;
         }
         return to;
@@ -382,10 +395,20 @@ final class GuideView {
     private void all() {
         List<Row> l = new ArrayList<>();
         String reason = found(w - 2 * SIDE - 200);          // (the count stands for a line about all that is left here, and gives its reason)
-        for (Guide.Line i : now.lines) if (i.whole && i.more != null) reason = i.more;
+        for (Guide.Line i : now.lines) if (i.counted() && i.more != null) reason = i.more;
         if (now.left > 0) l.add(new Row(GuideArt.CHEST, leftHere(), reason));
-        for (Guide.Line i : now.lines) if (!i.whole) l.add(new Row(KINDS[i.kind], i.text, i.more));
-        rows(l, SIDE, TITLE + 20, w - 2 * SIDE, h - TITLE - 40, true);
+        for (Guide.Line i : now.lines) if (!i.counted()) l.add(row(i, i.more));
+        float room = h - TITLE - 40, high = rows(l, SIDE, 0, w - 2 * SIDE, room, false);
+        most = Math.max(0, high - room);                    // (too much for a screen that is not high: it rolls)
+        scroll = Math.max(0, Math.min(most, scroll));
+        c.save();
+        c.clipRect(0, most > 0 ? TITLE : 0, w, h);
+        clip = most > 0 ? TITLE : 0;
+        rows(l, SIDE, TITLE + 20 - scroll, w - 2 * SIDE, Math.max(room, high), true);
+        c.restore();
+        clip = 0;
+        thumb();
+        if (scroll > 0) rule(SIDE, TITLE - 3, w - 2 * SIDE);
         title(say(now.last() ? R.string.guide_last : R.string.guide_before), HOME);
     }
     /** Lines with their drawings, in the middle of a height: smaller until they fit. Returns the height taken. */
@@ -405,7 +428,7 @@ final class GuideView {
             for (int i = 0; i < tall.length; i++) {
                 Row r = l.get(i);
                 float own = Math.max(tall[i], GuideArt.height(r.art) * k), t = at + (own - tall[i]) / 2;
-                artAt(r.art, k, x + 8 * k, at + own / 2, 1);
+                icon(r, k, x + 8 * k, at + own / 2);
                 t += block(r.text, x + side, t, size, INK, false, -1, width - side);
                 if (r.more != null) block(r.more, x + side, t, quiet, DIM, false, -1, width - side);
                 at += own + gap;
@@ -551,7 +574,7 @@ final class GuideView {
         } else {
             float room = t - 14 - top, floor = t - 32;
             boolean told = false;
-            for (Guide.Line i : now.lines) told |= i.whole;
+            for (Guide.Line i : now.lines) told |= i.counted();
             if (now.left > 0) {
                 Row count = new Row(GuideArt.CHEST, leftHere(), found(in - 200));
                 l.add(0, count);
@@ -652,9 +675,11 @@ final class GuideView {
         art(GuideArt.POST, k, at, post);
         art(GuideArt.AWAKE, k, at + 4 * k, post - 19 * k);
         art(GuideArt.LANTERN, 7, at + 15 * k, post + 17 * k - 5);
-        leftBeside(left + text(say(R.string.guide_first), left, top + 26, S, GOLD, true, -1, in) + 40, w - SIDE - 34, top + 26);
         float t = top + 30 + high(S);
-        if (told) {                                         // (the answer is what was asked for: the first step above it is small, and it takes the rest)
+        boolean only = told && t + tall(now.hint.first, LEAST, false, in) + 21 + high(S) + tall(now.hint.answer, LEAST, true, in) > end;      // (no room for both steps, on a screen that is not high: the first one has been read)
+        leftBeside(left + text(say(only ? R.string.guide_second : R.string.guide_first), left, top + 26, S, GOLD, true, -1, in) + 40, w - SIDE - 34, top + 26);
+        if (only) block(now.hint.answer, left, t, fit(now.hint.answer, XL, true, in, end - t - 12), INK, true, -1, in);
+        else if (told) {                                         // (the answer is what was asked for: the first step above it is small, and it takes the rest)
             int size = S, as;
             float need;
             while (true) {
@@ -700,7 +725,7 @@ final class GuideView {
         int size = M - 1;
         do { size++; high = 28 + tall(l.text, size, false, in) + (l.more == null ? 0 : tall(l.more, Math.max(S, size), false, in)); } while (high > 300 && size < LEAST);
         if (draw) {
-            artAt(KINDS[l.kind], 4, 52, high / 2, 1);
+            icon(row(l, null), 4, 52, high / 2);
             float y = 14 + block(l.text, 100, 14, size, INK, false, -1, in);
             if (l.more != null) block(l.more, 100, y, Math.max(S, size), DIM, false, -1, in);
         }
