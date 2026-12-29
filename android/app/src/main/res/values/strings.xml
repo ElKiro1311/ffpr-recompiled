@@ -235,4 +235,45 @@
     <string name="guide_first">A nudge</string>
     <string name="guide_second">The answer</string>
     <string name="guide_still_stuck">Still stuck?</string>
+    <plurals name="guide_hidden">
+        <item quantity="one">%d hidden thing</item>
+        <item quantity="other">%d hidden things</item>
+    </plurals>
+    <plurals name="guide_hidden_left_here">
+        <item quantity="one">%d hidden thing left here</item>
+        <item quantity="other">%d hidden things left here</item>
+    </plurals>
+    <string name="guide_found_hidden">%1$d of %2$d found</string>
+    <plurals name="guide_found_hidden_later">
+        <item quantity="one">%1$d of %2$d found, %3$d comes later</item>
+        <item quantity="other">%1$d of %2$d found, %3$d come later</item>
+    </plurals>
+    <string name="guide_of_hidden_things">%1$d of %2$d hidden things</string>
+    <plurals name="guide_hidden_later">
+        <item quantity="one">%d hidden thing here comes later in the story.</item>
+        <item quantity="other">%d hidden things here come later in the story.</item>
+    </plurals>
+    <plurals name="guide_hidden_later_there">
+        <item quantity="one">%d hidden thing comes later in the story.</item>
+        <item quantity="other">%d hidden things come later in the story.</item>
+    </plurals>
+    <string name="guide_later_both">%1$s and %2$s come later in the story.</string>
+    <plurals name="guide_hidden_still">
+        <item quantity="one">%d hidden thing is still there</item>
+        <item quantity="other">%d hidden things are still there</item>
+    </plurals>
+    <string name="guide_both_still">%1$s and %2$s are still there</string>
+    <string name="guide_missed_same_any">The same can be found elsewhere too.</string>
+    <string name="guide_missed_some_any">Some of this can be found elsewhere too.</string>
+    <string name="guide_mark_far_any">The map can mark things once you are on their floor.</string>
+    <string name="guide_mark_far_any_town">The map can mark things once you are in their part.</string>
+    <string name="guide_nothing">nothing</string>
+    <string name="guide_somebody">Someone has it</string>
+    <string name="guide_somebody_help">Talk to everyone here.</string>
+    <plurals name="guide_missed_hidden">
+        <item quantity="one">%d missed for good</item>
+        <item quantity="other">%d missed for good</item>
+    </plurals>
+    <string name="guide_mark_rest_any">The others once you are on their floor.</string>
+    <string name="guide_mark_rest_any_town">The others once you are in their part.</string>
 </resources>

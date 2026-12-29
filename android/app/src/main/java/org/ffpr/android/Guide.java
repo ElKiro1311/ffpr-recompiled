@@ -20,10 +20,10 @@ import java.util.TreeSet;
 final class Guide {
     /** How much it shows: only counts, more on request, everything unasked. */
     static final int COUNTS = 0, HINTS = 1, EVERYTHING = 2;
-    /** What a line is about. SEA: enemies that are all met at sea. */
-    static final int CHEST = 0, ENEMY = 1, SEA = 2, WORD = 3, TODO = 4, PLACE = 5;
+    /** What a line is about. SEA: enemies that are all met at sea. HIDDEN: things that lie hidden or that somebody gives, counted beside the chests. */
+    static final int CHEST = 0, ENEMY = 1, SEA = 2, WORD = 3, TODO = 4, PLACE = 5, HIDDEN = 6;
     /** In which order a line and a list name them. */
-    static final int[] ORDER = { CHEST, ENEMY, SEA, WORD, TODO, PLACE };
+    static final int[] ORDER = { CHEST, HIDDEN, ENEMY, SEA, WORD, TODO, PLACE };
     private static final int LINES = 3;
     /** From here on the number of a find is that of a flag of the story: the game keeps a few of them there. */
     private static final int STORY = 2048;
@@ -43,24 +43,31 @@ final class Guide {
     }
     /** Of a chest that is left: the middle of it, in pixels of the game's map from its upper left corner. */
     static final class Spot { int flag, map; float x, y; }
-    /** all = found + lost + later + those that can be opened now. later: the way to them is still closed. missed: what was in the lost ones, fewer than lost
-     *  until the game has named them all; elsewhere: how many of these things other chests hold too. */
-    static final class Place { int area; String name; boolean here; int found, all, lost, later, elsewhere; final List<String> missed = new ArrayList<>(); }
+    /** The chests of a place, or its hidden things: all = found + lost + later + those that can be opened now. later: the way to them is still closed. missed: what was
+     *  in the lost ones, fewer than lost until the game has named them all; elsewhere: how many of these things others hold too. */
+    static class Lot {
+        int found, all, lost, later, elsewhere; final List<String> missed = new ArrayList<>();
+        int left() { return all - found - lost - later; }
+    }
+    static final class Place extends Lot { int area; String name; boolean here; final Lot hidden = new Lot(); }
+    /** The same of the place where the party is; all = 0: none. left: can be opened now; later: not yet, something has to happen in the story first. */
+    static class Finds {
+        int found, all, left, later;
+        /** Of those left: on this map, on others. Fewer than left where somebody has one of them. */
+        int here, elsewhere;
+        /** Drawn only when the player asks, or at EVERYTHING; empty at COUNTS. */
+        final List<Spot> spots = new ArrayList<>();
+    }
     static final class Hint { String first, answer; }
-    static final class Screen {
+    /** What it finds is the chests. */
+    static final class Screen extends Finds {
         /** false: no save is loaded, or the game has no guide yet. */
         boolean ready;
         /** The number of the place where the party is, also while the game has not named it. */
         int area = -1;
-        /** Chests of the place where the party is (as in Place); all = 0: none. left: can be opened now; later: not yet, something has to happen in
-         *  the story first. */
-        int found, all, left, later;
-        /** Of those left: on this map, on others. */
-        int here, elsewhere;
+        final Finds hidden = new Finds();
         /** At most three, the last chances first; empty: nothing to miss. */
         final List<Line> lines = new ArrayList<>();
-        /** Drawn only when the player asks, or at EVERYTHING; empty at COUNTS. */
-        final List<Spot> spots = new ArrayList<>();
         /** null: none for this moment. */
         Hint hint;
         /** Places visited, in the order of the story. */
@@ -78,8 +85,8 @@ final class Guide {
     /** maps: whoever stands on one of these is not too late yet. */
     private static final class Warning { int[] from, late, hide, done, by, last, areas, unless, maps, at; List<Need> needs; String text, one, more; boolean keep; final List<Part> parts = new ArrayList<>(); }
     private static final class Nudge { List<Need> from, until; int[] areas, at; boolean optional; Hint says; }
-    /** at: its spot, one for each version of its map. */
-    private static final class Chest { int flag, area; final List<Spot> at = new ArrayList<>(); }
+    /** at: its spot, one for each version of its map; none: somebody has it. */
+    private static final class Chest { int flag, area; boolean hidden; final List<Spot> at = new ArrayList<>(); }
     /** closed: where the game takes the visit back, the flag that is on from then on, -1: none; the record of all saves still knows it. */
     private static final class Site { int area, look, closed; int[] visited; String title; }
     /** What was in a chest that can be lost: its text in the game, empty for money, "-" for nothing. */
@@ -128,23 +135,27 @@ final class Guide {
             n.says.answer = t.getString("answer");
             nudges.add(n);
         }
-        a = o.getJSONArray("chests");
-        for (int i = 0; i < a.length(); i++) {
-            JSONArray c = a.getJSONArray(i);
-            Chest k = chests.isEmpty() ? null : chests.get(chests.size() - 1);
-            if (k == null || k.flag != c.getInt(0) || k.area != c.getInt(1)) {
-                k = new Chest();
-                k.flag = c.getInt(0);
-                k.area = c.getInt(1);
-                for (Chest other : chests) if (other.flag == k.flag) shared.add(k.flag);
-                chests.add(k);
+        for (String key : new String[] { "chests", "hidden" }) {
+            a = rows(o, key);
+            Chest k = null;
+            for (int i = 0; i < a.length(); i++) {
+                JSONArray c = a.getJSONArray(i);
+                if (k == null || k.flag != c.getInt(0) || k.area != c.getInt(1)) {
+                    k = new Chest();
+                    k.flag = c.getInt(0);
+                    k.area = c.getInt(1);
+                    k.hidden = key.equals("hidden");
+                    for (Chest other : chests) if (other.flag == k.flag) shared.add(k.flag);
+                    chests.add(k);
+                }
+                if (c.length() < 5) continue;
+                Spot t = new Spot();
+                t.flag = k.flag;
+                t.map = c.getInt(2);
+                t.x = c.getInt(3);
+                t.y = c.getInt(4);
+                k.at.add(t);
             }
-            Spot t = new Spot();
-            t.flag = k.flag;
-            t.map = c.getInt(2);
-            t.x = c.getInt(3);
-            t.y = c.getInt(4);
-            k.at.add(t);
         }
         a = o.getJSONArray("places");
         for (int i = 0; i < a.length(); i++) {
@@ -333,7 +344,9 @@ final class Guide {
         while (s.lines.size() > LINES) s.lines.remove(LINES);
         if (level > COUNTS) hints(s, o.getJSONObject("areas"));
         if (s.last()) s.strip = lastOf(s.lines);
+        else if (s.left > 0 && s.hidden.left > 0) s.strip = kind(CHEST, s.left) + ", " + count(say.getJSONArray("hidden_too"), s.hidden.left);
         else if (s.left > 0) s.strip = count(say.getJSONArray("here"), s.left);
+        else if (s.hidden.left > 0) s.strip = count(say.getJSONArray("hidden_here"), s.hidden.left);
         return s;
     }
 
@@ -370,7 +383,7 @@ final class Guide {
                 int kind = p.kind == ENEMY && sea.contains(id) ? SEA : p.kind;
                 missing++;
                 l.of[kind]++;
-                if (kind == CHEST) finds.add(id);
+                if (kind == CHEST || kind == HIDDEN) finds.add(id);
                 if (!p.calm) l.due.add(kind + " " + p.store + id);
             }
         }
@@ -389,14 +402,14 @@ final class Guide {
         boolean only = !finds.isEmpty() && finds.size() == l.left;          // (where enemies and deeds are only the sentence says)
         for (Chest c : chests) if (c.area == area) finds.remove(c.flag);
         l.here = (only || in(w.at, area)) && finds.isEmpty();
-        l.whole = l.here && only && l.left == s.left;
+        l.whole = l.here && only && (l.of[CHEST] == 0 || l.of[CHEST] == s.left) && (l.of[HIDDEN] == 0 || l.of[HIDDEN] == s.hidden.left);
         return l;
     }
     /** With its numbers: {n} is all that is missing or, beside {m} enemies and {p} places, only the finds. A list behind a colon ("chests {n}, enemies {m}.") leaves out what is at 0. */
     private String sentence(String t, int missing, int[] of) {
         boolean apart = t.contains("{m}") || t.contains("{p}");
         String[] marks = { "{n}", "{m}", "{p}" };
-        int[] n = { apart ? of[CHEST] : missing, of[ENEMY] + of[SEA], of[PLACE] };
+        int[] n = { apart ? of[CHEST] + of[HIDDEN] : missing, of[ENEMY] + of[SEA], of[PLACE] };
         int list = t.lastIndexOf(": ") + 2;
         if (apart && list > 1 && t.endsWith("}.")) {
             String kept = "";
@@ -422,7 +435,7 @@ final class Guide {
         for (int k : ORDER) {
             if (n[k] == 0) continue;
             if (kinds++ == LINES) { all = say.getString("more").replace("{list}", all); break; }
-            all += (all.isEmpty() ? "" : ", ") + kind(k, n[k]);
+            all += (all.isEmpty() ? "" : ", ") + (k == HIDDEN && !all.isEmpty() ? count(say.getJSONArray("hidden_too"), n[k]) : kind(k, n[k]));
         }
         return say.getString("last").replace("{list}", all);
     }
@@ -447,20 +460,22 @@ final class Guide {
         JSONObject names = now.getJSONObject("areas");
         Map<Integer, Place> all = new HashMap<>();
         for (Chest c : chests) {
-            Place p = all.computeIfAbsent(c.area, k -> new Place());
+            Place in = all.computeIfAbsent(c.area, k -> new Place());
+            Lot p = c.hidden ? in.hidden : in;
             boolean has = has('t', c.flag), gone = !has && gone(c.flag), free = !has && !gone && open(c.flag);
             p.all++;
             if (has) p.found++; else if (gone) p.lost++; else if (!free) p.later++;
-            if (c.area != area || !free || level == COUNTS) continue;
+            if (c.area != area || !free || level == COUNTS || c.at.isEmpty()) continue;
             Spot t = c.at.get(0);
             for (Spot i : c.at) if (i.map == map) t = i;
-            s.spots.add(t);
-            if (t.map == map) s.here++; else s.elsewhere++;
+            Finds of = c.hidden ? s.hidden : s;
+            of.spots.add(t);
+            if (t.map == map) of.here++; else of.elsewhere++;
         }
         Place at = all.get(area);
         if (at != null) {
-            s.found = at.found; s.all = at.all; s.later = at.later;
-            s.left = at.all - at.found - at.lost - at.later;
+            count(s, at);
+            count(s.hidden, at.hidden);
         }
 
         StringBuilder ask = new StringBuilder(), inChests = new StringBuilder();
@@ -472,16 +487,23 @@ final class Guide {
             p.area = t.area;
             p.name = names.optString(String.valueOf(t.area), "");
             if (!p.name.isEmpty()) s.back.add(p);
-            if (p.lost > 0) for (Chest c : chests) if (c.area == t.area && !has('t', c.flag) && gone(c.flag)) {
+            if (p.lost + p.hidden.lost > 0) for (Chest c : chests) if (c.area == t.area && !has('t', c.flag) && gone(c.flag)) {
                 Thing i = things.get(c.flag);
                 boolean named = i.text.startsWith("MSG");
                 String name = named ? names.optString("c" + c.flag, "") : say.getString(i.text.isEmpty() ? "money" : "empty");
                 if (named) inChests.append(" c").append(c.flag).append(':').append(i.text);
                 if (name.isEmpty()) continue;
-                p.missed.add(name);
-                if (i.elsewhere) p.elsewhere++;
+                Lot of = c.hidden ? p.hidden : p;
+                of.missed.add(name);
+                if (i.elsewhere) of.elsewhere++;
             }
         }
         areas = ask.append(inChests).toString();
+    }
+    private static void count(Finds to, Lot of) {
+        to.found = of.found;
+        to.all = of.all;
+        to.later = of.later;
+        to.left = of.left();
     }
 }

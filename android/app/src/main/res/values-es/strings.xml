@@ -234,4 +234,45 @@
     <string name="guide_first">Una pista</string>
     <string name="guide_second">La respuesta</string>
     <string name="guide_still_stuck">¿Sigues sin verlo?</string>
+    <plurals name="guide_hidden">
+        <item quantity="one">%d cosa oculta</item>
+        <item quantity="other">%d cosas ocultas</item>
+    </plurals>
+    <plurals name="guide_hidden_left_here">
+        <item quantity="one">Queda %d cosa oculta aquí</item>
+        <item quantity="other">Quedan %d cosas ocultas aquí</item>
+    </plurals>
+    <string name="guide_found_hidden">%1$d de %2$d encontradas</string>
+    <plurals name="guide_found_hidden_later">
+        <item quantity="one">%1$d de %2$d encontradas, %3$d más adelante</item>
+        <item quantity="other">%1$d de %2$d encontradas, %3$d más adelante</item>
+    </plurals>
+    <string name="guide_of_hidden_things">%1$d de %2$d cosas ocultas</string>
+    <plurals name="guide_hidden_later">
+        <item quantity="one">%d cosa oculta de aquí llega más adelante en la historia.</item>
+        <item quantity="other">%d cosas ocultas de aquí llegan más adelante en la historia.</item>
+    </plurals>
+    <plurals name="guide_hidden_later_there">
+        <item quantity="one">%d cosa oculta llega más adelante en la historia.</item>
+        <item quantity="other">%d cosas ocultas llegan más adelante en la historia.</item>
+    </plurals>
+    <string name="guide_later_both">%1$s y %2$s llegan más adelante en la historia.</string>
+    <plurals name="guide_hidden_still">
+        <item quantity="one">Queda %d cosa oculta allí</item>
+        <item quantity="other">Quedan %d cosas ocultas allí</item>
+    </plurals>
+    <string name="guide_both_still">Quedan %1$s y %2$s allí</string>
+    <string name="guide_missed_same_any">También hay lo mismo en otro sitio.</string>
+    <string name="guide_missed_some_any">Parte de esto también está en otros sitios.</string>
+    <string name="guide_mark_far_any">El mapa puede marcar algo cuando estés en su piso.</string>
+    <string name="guide_mark_far_any_town">El mapa puede marcar algo cuando estés en su parte.</string>
+    <string name="guide_nothing">nada</string>
+    <string name="guide_somebody">Lo tiene alguien</string>
+    <string name="guide_somebody_help">Habla con todos aquí.</string>
+    <plurals name="guide_missed_hidden">
+        <item quantity="one">%d perdida</item>
+        <item quantity="other">%d perdidas</item>
+    </plurals>
+    <string name="guide_mark_rest_any">Lo demás, cuando estés en su piso.</string>
+    <string name="guide_mark_rest_any_town">Lo demás, cuando estés en su parte.</string>
 </resources>
