@@ -84,12 +84,16 @@ final class DeckView extends View {
     private float from;                             // how much of its light the map had lost when it last turned
     private Picture old;                            // the map of the place before, under the one that comes
     private Guide.Screen words;                     // what the guide says of the next place: it waits for the map of it
+    private Picture spoken = new Picture(), before = new Picture();     // what the guide has drawn, as long as it says the same; and what it said before that
+    private final RectF spokenIn = new RectF();
+    private int spokenOf = -1;
+    private boolean moved, spoke, was;               // moved: something did in the frame before; spoke: the guide is on view; was: there is something in before
     private final List<Integer> lately = new ArrayList<>();     // the place where the party is, and the last four others
     private final Paint mist = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     private float u;                                // 1 % of the short side
-    private final RectF head = new RectF(), body = new RectF(), party = new RectF(), bar = new RectF(), page = new RectF(), note = new RectF(), list = new RectF(), tmp = new RectF();
-    private final LinearGradient[] paints = new LinearGradient[6];
+    private final RectF head = new RectF(), body = new RectF(), party = new RectF(), bar = new RectF(), page = new RectF(), tiles = new RectF(), beside = new RectF(), list = new RectF(), tmp = new RectF();
+    private final LinearGradient[] paints = new LinearGradient[5];
     private final List<RectF> buttons = new ArrayList<>();
     private final List<String> orders = new ArrayList<>();
 
@@ -143,7 +147,7 @@ final class DeckView extends View {
         turn(away);
         if (s.picture != 0 || s.state != DeckState.PLAYER) mapless = 0; else if (mapless == 0) mapless = Motion.now();
         now = s;
-        if (!leaving && words != null) hear(words);
+        if (!leaving && words != null) hear(words, false);
         invalidate();
     }
     /**
@@ -155,7 +159,7 @@ final class DeckView extends View {
         old = null;
         leaving = false;
         turned = late = 0;
-        if (words != null) hear(words);
+        if (words != null) hear(words, false);
     }
     void showMap(int id, Bitmap b, Rect part) {
         nextMap = b;
@@ -224,11 +228,12 @@ final class DeckView extends View {
     }
     /** Nothing of the guide from here on: its data are not what they should be. */
     void guideOff() {
-        hear(new Guide.Screen());
         guideFailed = true;
+        hear(new Guide.Screen(), false);
     }
-    /** The guide goes if it cannot be drawn; any other fault is not its own. */
+    /** What moves in the guide goes if it cannot be drawn, then the guide; any other fault is not its own. */
     private void broken(RuntimeException e) {
+        if (guide.still(e)) return;
         if (!guide.ready()) throw e;
         Log.w(Deck.TAG, "the guide is off, it cannot be drawn", e);
         guideOff();
@@ -236,11 +241,12 @@ final class DeckView extends View {
     boolean guideFailed() { return guideFailed; }
     void showGuide(Guide.Screen s) {
         if (guideFailed) return;
-        if (leaving) words = s; else hear(s);
+        if (leaving) words = s; else hear(s, spoke && now.playing());
     }
-    private void hear(Guide.Screen s) {
+    /** seen: what the guide says is before the player's eyes; only then something of it moves. */
+    private void hear(Guide.Screen s, boolean seen) {
         words = null;
-        guide.show(s);
+        guide.show(s, seen);
         if (tab == GUIDE && !s.ready) tab = MAP;
         invalidate();
     }
@@ -265,8 +271,7 @@ final class DeckView extends View {
         else party.set(gap, bar.top - gap - 40 * u, w - gap, bar.top - gap);
         body.set(wide ? party.right + gap : gap, head.bottom + gap, w - gap, wide ? bar.top - gap : party.top - gap);
         page.set(gap, head.bottom + gap, w - gap, bar.top - gap);
-        note.set(body);
-        RectF[] all = { head, party, body, bar, page, note };
+        RectF[] all = { head, party, body, bar, page };
         for (int i = 0; i < all.length; i++) paints[i] = new LinearGradient(0, all[i].top, 0, all[i].bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
         line.setStrokeWidth(Math.max(2, 0.35f * u));
         arrow.reset();
@@ -277,9 +282,6 @@ final class DeckView extends View {
         arrow.close();
     }
 
-    private float noteTop() { return note.bottom - guide.noteHigh(note.width() / guideScale()) * guideScale(); }
-    /** Whether the guide has the whole page: when it needs that, or when the note with its warning would leave the map no room. */
-    private boolean guideFills() { return tab == GUIDE && (guide.whole() || guide.warns() && noteTop() - body.top < 100 * guideScale()); }
     private float guideScale() { return u / 10.8f; }
 
     private void box(Canvas c, RectF r, int which) { box(c, r, which, false, false); }
@@ -348,25 +350,30 @@ final class DeckView extends View {
 
     @Override protected void onDraw(Canvas c) {
         int saved = c.getSaveCount();
-        busy = false;
+        moved = busy;
+        busy = spoke = false;
         if (late != 0) {
             long left = late + Motion.LATE - Motion.now();
             if (left > 0) postInvalidateDelayed(left); else forget();
         }
-        try {
+        for (boolean done = false; !done; ) try {           // (at most twice more: what fails is off then, and another fault goes on)
+            busy |= guide.moves();
             drawAll(c);
+            done = true;
         } catch (RuntimeException e) {
             broken(e);
             c.restoreToCount(saved);
-            drawAll(c);
         }
+        if (!spoke) guide.clear();
+        removeCallbacks(wake);
         if (busy) postInvalidateOnAnimation();
+        else if (spoke && tab == GUIDE && guide.wakes() > 0) postDelayed(wake, guide.wakes());
     }
+    private final Runnable wake = this::invalidate;
     private void drawAll(Canvas c) {
         c.drawColor(Color.BLACK);
         buttons.clear();
         orders.clear();
-        guide.clear();
         if (!now.playing()) {
             RectF r = new RectF(8 * u, body.centerY() - 20 * u, getWidth() - 8 * u, body.centerY() + 12 * u);
             box(c, r, 2);
@@ -382,36 +389,51 @@ final class DeckView extends View {
         w += write(c, thousands.format(now.gil), head.right - pad - w - 0.8f * u, base, 4.2f * u, INK, false, 1, head.width());
         w += write(c, String.format(Locale.ROOT, "%d:%02d", now.seconds / 3600, now.seconds / 60 % 60), head.right - pad - w - 4 * u, base, 4.2f * u, INK, false, 1, head.width());
         write(c, leaving ? here.place : now.place, head.left + pad, base, 4.4f * u, GOLD, true, -1, head.width() - w - 12 * u);
-        if (guideFills()) {
-            box(c, page, 4);
-            guide.draw(c, page, guideScale());
+        if (tab == GUIDE) {
+            GuideView.split(page, guideScale(), tiles, beside, guide.large);
+            box(c, tiles, 4);
+            box(c, beside, 4, false, guide.loud());
+            speak(c, GUIDE, page);
             drawBar(c);
             return;
         }
         drawParty(c);
-        if (tab == GUIDE) {                              // (it is as high as what it says)
-            float top = noteTop();
-            if (top != note.top) {
-                note.top = top;
-                paints[5] = new LinearGradient(0, top, 0, note.bottom, TOP, BOTTOM, Shader.TileMode.CLAMP);
-            }
-        }
-        body.bottom = tab == GUIDE ? note.top - u : note.bottom;
         box(c, body, 2);
-        if ((tab == MAP || tab == GUIDE) && now.state == DeckState.BATTLE) drawFoes(c);
-        else if (tab == MAP || tab == GUIDE) drawMap(c);
+        if (tab == MAP && now.state == DeckState.BATTLE) drawFoes(c);
+        else if (tab == MAP) drawMap(c);
         else if (tab == HELPS) drawHelps(c);
         else drawItems(c, tab == ITEMS ? items : keys);
-        if (tab == GUIDE) {
-            box(c, note, 5);
-            guide.note(c, note, guideScale());
-            if (guide.sure() && now.state != DeckState.BATTLE) {
-                float k = Math.round(5 * guideScale()), x = note.right - 22 * k;
-                GuideArt.draw(c, GuideArt.ASLEEP, k, x, note.top - 17 * k, 1);
-                GuideArt.draw(c, GuideArt.DREAM, Math.round(3 * guideScale()), x + 12 * k, note.top - 24 * k, 0.8f);
-            }
-        }
         drawBar(c);
+    }
+    /** What the guide says: on its page or under the map. While something moves it stands still, and is not laid out in every frame. */
+    private void speak(Canvas c, int what, RectF in) {
+        spoke = true;
+        if (!moved && !busy || guide.rolls()) { spokenOf = -1; speaks(c, what, in); guide.move(c); return; }
+        float come = guide.come();
+        if (spokenOf != guide.changed || !in.equals(spokenIn)) {
+            was = come < 1 && spokenOf >= 0 && in.equals(spokenIn);
+            if (was) { Picture p = before; before = spoken; spoken = p; }
+            try { speaks(spoken.beginRecording(getWidth(), getHeight()), what, in); } finally { spoken.endRecording(); }
+            spokenOf = guide.changed;
+            spokenIn.set(in);
+        }
+        if (come >= 1 || !was) { c.drawPicture(spoken); guide.move(c); return; }
+        float edge = guide.edge(in);                    // (from above, in steps)
+        c.save();
+        c.clipRect(in.left, edge, in.right, in.bottom);
+        c.drawPicture(before);
+        guide.moved(c);
+        c.restore();
+        c.save();
+        c.clipRect(in.left, in.top, in.right, edge);
+        c.drawPicture(spoken);
+        guide.move(c);
+        c.restore();
+    }
+    private void speaks(Canvas c, int what, RectF in) {
+        guide.clear();
+        if (what == GUIDE) guide.draw(c, tiles, beside, guideScale());
+        else guide.strip(c, in.left, in.top, in.width(), guideScale());
     }
 
     private void drawBar(Canvas c) {
@@ -521,7 +543,8 @@ final class DeckView extends View {
     private void drawMap(Canvas c) {
         float foot = body.bottom - GuideView.STRIP * guideScale(), dark = dark();
         if (stripped()) {
-            guide.strip(c, body.left, foot, body.width(), guideScale());
+            tmp.set(body.left, foot, body.right, body.bottom);
+            speak(c, MAP, tmp);
             shade(c, body.left + 1.2f * u, foot, body.right - 1.2f * u, body.bottom - 1.2f * u, dark);
         }
         if (here.picture == 0) {
@@ -723,8 +746,10 @@ final class DeckView extends View {
 
     private void tap(float tx, float ty) {
         for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).contains(tx, ty)) { order(orders.get(i)); return; }
-        if (guide.tap(tx, ty)) { invalidate(); return; }
-        if (tab == GUIDE || !now.playing() || !body.contains(tx, ty)) return;
+        boolean hit;
+        try { hit = guide.tap(tx, ty); } catch (RuntimeException e) { broken(e); invalidate(); return; }     // (a page can be drawn there: the same guard as for each frame)
+        if (hit) { invalidate(); return; }
+        if (tab == GUIDE || tab == MAP && now.state == DeckState.BATTLE || !now.playing() || !body.contains(tx, ty)) return;
         if (tab == MAP && !now.towns.isEmpty()) {       // a place of the world: its name; anywhere else, closer or farther
             DeckState.Town best = null;
             float most = 5 * u;
@@ -748,7 +773,10 @@ final class DeckView extends View {
         if (o.equals("tab " + GUIDE) && !guide.ready()) return;
         if (o.startsWith("tab ")) {
             tab = o.charAt(4) - '0';
-            if (tab == GUIDE) guide.home();
+            try {
+                guide.finish();
+                if (tab == GUIDE) guide.home();
+            } catch (RuntimeException e) { broken(e); }
             chosen = -1;
             panX = panY = 0;
             listener.onWant(listed());
