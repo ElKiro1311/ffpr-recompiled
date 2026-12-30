@@ -23,6 +23,7 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.GestureDetector;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.OverScroller;
@@ -39,7 +40,7 @@ import java.util.Map;
  */
 final class DeckView extends View {
     interface Listener {
-        /** An order for the game: "encounters 0", "exp 2", "gil 0.5". */
+        /** An order for the game: "encounters 0", "exp 2", "gil 0.5"; "sound": the one of a touch. */
         void onOrder(String order);
         /** Whether the items are on view. */
         void onWant(boolean items);
@@ -54,6 +55,9 @@ final class DeckView extends View {
     private static final String PREF_FOES = "deck_foes";
     /** Of the guide. Deck reads the level too. */
     static final String PREF_LEVEL = "guide_level", PREF_LARGE = "guide_large";
+    /** What a touch on the guide answers with. */
+    static final String PREF_TOUCH = "guide_touch";
+    static final int SILENT = 0, VIBRATION = 1, SOUND = 2;
 
     private final Listener listener;
     private final SharedPreferences prefs;
@@ -120,7 +124,7 @@ final class DeckView extends View {
         guide.large = prefs.getBoolean(PREF_LARGE, false);
         touch = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { scroller.forceFinished(true); guide.hold(); return true; }
-            @Override public boolean onSingleTapUp(MotionEvent e) { tap(e.getX(), e.getY()); return true; }
+            @Override public boolean onSingleTapUp(MotionEvent e) { answer(e.getX(), e.getY()); tap(e.getX(), e.getY()); return true; }
             @Override public boolean onScroll(MotionEvent a, MotionEvent b, float dx, float dy) { drag(dx, dy); return true; }
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
                 if (tab == GUIDE) guide.fling(vy);
@@ -718,6 +722,16 @@ final class DeckView extends View {
         return taken;
     }
 
+    /** What the player hears and feels of a touch on the guide: on its tab, its page and its line under the map, where there is something to touch. */
+    private void answer(float tx, float ty) {
+        int with = prefs.getInt(PREF_TOUCH, SILENT);
+        if (with == SILENT || !guide.ready()) return;
+        boolean its = guide.at(tx, ty);
+        for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).contains(tx, ty)) { its = orders.get(i).equals("tab " + GUIDE); break; }
+        if (!its) return;
+        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        if (with == SOUND) listener.onOrder("sound");
+    }
     private void tap(float tx, float ty) {
         for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).contains(tx, ty)) { order(orders.get(i)); return; }
         if (guide.tap(tx, ty)) { invalidate(); return; }

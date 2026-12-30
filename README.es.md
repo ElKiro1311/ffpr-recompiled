@@ -79,7 +79,8 @@ lugares que dejaste atrás. Sigue el juego por su cuenta, no nombra nada que no 
 sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
 
 **Ajustes.** Si el aparato se calienta, **Menos resolución** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
-uno que importes: un `.zip` de Adrenotools o un `.so`.
+uno que importes: un `.zip` de Adrenotools o un `.so`. **Toques en la guía**, debajo del interruptor **Guía**, hace que lo que tocas
+allí responda con una vibración, o con ella y el sonido de los menús del propio juego. Está apagado hasta que elijas algo.
 
 Los juegos siguen el idioma del aparato, entre los doce que tienen. La app está en inglés y en español.
 

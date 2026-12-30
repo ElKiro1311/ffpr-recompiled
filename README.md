@@ -82,7 +82,8 @@ It follows the game by itself, names nothing that you have not met unless you as
 how much it shows. It uses no network. It is off until you turn it on.
 
 **Settings.** If the device gets hot, **Lower resolution** helps a little. If its own Vulkan driver gives trouble, the app can
-use one that you import: an Adrenotools `.zip` or an `.so`.
+use one that you import: an Adrenotools `.zip` or an `.so`. **Touches on the guide**, under the **Guide** switch, lets what you touch
+there answer with a vibration, or with that and the sound of the game's own menus. Both are off until you choose one.
 
 The games follow the language of the device, among the twelve that they have. The app is in English and Spanish.
 

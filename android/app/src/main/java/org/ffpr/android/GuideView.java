@@ -124,6 +124,11 @@ final class GuideView {
         for (int i = targets.size() - 1; i >= 0; i--) if (targets.get(i).contains(x, y)) { acts.get(i).run(); return true; }
         return false;
     }
+    /** Whether tap() would find something to do there. */
+    boolean at(float x, float y) {
+        for (RectF i : targets) if (i.contains(x, y)) return true;
+        return false;
+    }
     void hold() { scroller.forceFinished(true); }
     void drag(float dy) { scroll = Math.max(0, Math.min(most, scroll + dy / s)); }
     void fling(float v) {

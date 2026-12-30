@@ -41,6 +41,11 @@
     <string name="deck_foes">Show the enemies\' HP</string>
     <string name="deck_on">On</string>
     <string name="deck_off">Off</string>
+    <string name="touch_title">Touches on the guide</string>
+    <string name="touch_silent">No sound, no vibration</string>
+    <string name="touch_vibration">Vibration</string>
+    <string name="touch_sound">Sound and vibration</string>
+    <string name="touch_help">What you touch on the guide answers. The sound is the one of the game\'s own menus, while you walk, in its menu and in battle. The vibration follows Android\'s setting for touch.</string>
     <string name="help">Each game needs the folder of your own PC installation (the one with the .exe and the _Data folder). Choose it above, or copy it over USB into\n%1$s\n\nSaves and settings: %2$s</string>
     <string name="status_no_games">No games yet. Add one to start.</string>
     <string name="partial_title">Unfinished copy</string>

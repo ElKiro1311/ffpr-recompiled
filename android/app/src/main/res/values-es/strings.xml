@@ -40,6 +40,11 @@
     <string name="deck_foes">Ver la vida de los enemigos</string>
     <string name="deck_on">Sí</string>
     <string name="deck_off">No</string>
+    <string name="touch_title">Toques en la guía</string>
+    <string name="touch_silent">Sin sonido ni vibración</string>
+    <string name="touch_vibration">Vibración</string>
+    <string name="touch_sound">Sonido y vibración</string>
+    <string name="touch_help">Lo que tocas en la guía responde. El sonido es el de los menús del propio juego, mientras andas, en su menú y en combate. La vibración sigue el ajuste de Android para el tacto.</string>
     <string name="help">Cada juego necesita la carpeta de tu propia instalación de PC (la que tiene el .exe y la carpeta _Data). Elígela arriba o cópiala por USB en\n%1$s\n\nPartidas y ajustes: %2$s</string>
     <string name="status_no_games">Todavía no hay juegos. Añade uno para empezar.</string>
     <string name="partial_title">Copia sin terminar</string>

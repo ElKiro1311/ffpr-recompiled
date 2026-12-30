@@ -118,11 +118,32 @@ public class Launcher extends Activity {
         guide.setOrientation(LinearLayout.VERTICAL);
         guide.setVisibility(deck.isChecked() ? View.VISIBLE : View.GONE);
         mode(guide, R.string.opt_guide, R.string.opt_guide_help, PREF_GUIDE);
+        touches(guide);
         col.addView(guide);
         deck.setOnCheckedChangeListener((v, on) -> {
             prefs().edit().putBoolean(PREF_DECK, on).apply();
             guide.setVisibility(on ? View.VISIBLE : View.GONE);
         });
+    }
+
+    /** What a touch on the guide answers with. */
+    private void touches(LinearLayout col) {
+        col.addView(text(getString(R.string.touch_title), 14, ACCENT, 10));
+        String[] names = { getString(R.string.touch_silent), getString(R.string.touch_vibration), getString(R.string.touch_sound) };
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        Spinner s = new Spinner(this);
+        s.setAdapter(ad);
+        s.setSelection(prefs().getInt(DeckView.PREF_TOUCH, DeckView.SILENT), false);
+        s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View view, int pos, long id) {
+                if (view instanceof TextView) ((TextView) view).setTextColor(FG);
+                prefs().edit().putInt(DeckView.PREF_TOUCH, pos).apply();
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) { }
+        });
+        col.addView(s);
+        col.addView(text(getString(R.string.touch_help), 13, DIM, 0));
     }
 
     @Override protected void onCreate(Bundle b) {
