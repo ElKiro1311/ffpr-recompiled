@@ -57,11 +57,12 @@ x86-64 keeps loads and stores in order between threads, and ARM64 does not. The 
 ## The guide
 
 Off unless the player turns it on (`Launcher.PREF_GUIDE`). While it is off, `Deck` opens no data and shows no tab, and `guide.c` asks the
-game nothing; the same in a game without data. `guide.c` says how far the player is (from Final Fantasy II on also the words and abilities
+game nothing; the same in a game without data. `guide.c` says how far the player is (also the words and abilities
 learned, the enemies and visits that any save remembers, and whether a thing that a warning is about is in the bag), and that no save is loaded until the opening
 scene is over and the party has walked; `Guide.java` works out what to say (no Android in it,
-so that it runs on a PC), `GuideView.java` draws it, `GuideArt.java` has the drawings and `GuideScene.java` the inside of a place, by the
-same number as its drawing. The sentences and the drawings are ours, none is
+so that it runs on a PC), `GuideView.java` draws it: four tiles that never change their place, and beside them the page of the chosen one.
+`GuideFilm.java` and `GuideMoves.java` are the movements of the page and of the map, `GuideArt.java` has the drawings and `GuideScene.java` the places, by the
+same number as their drawing. The sentences and the drawings are ours, none is
 taken from the games. The `answer` of a hint names places, people and items of the game, because that is what the player asks for; nothing
 else in our texts does. The other names on the screen come from the running game, and only those of places where the player has been.
 
@@ -72,14 +73,17 @@ else in our texts does. The other names on the screen come from the running game
 | `places` | `[area, number of its name in the game, story flag of the visit, drawing (GuideArt.place)]`, in the order of the story; a list of flags: any of them; the key of a text instead of its number: a name of another kind; where the game takes the visit back, a fifth number is the flag that is on from then on: the record of all saves still knows it |
 | `chests` | `[treasure flag, area, map, x, y]`, in pixels of the game's map from its upper left corner. Twice in a row: the same one on another version of its map. From 2048 on it is no treasure flag but that story flag (so everywhere) |
 | `later` | `[[story flags], [treasure flags]]`: these can only be reached once all those flags are on. A third list: until all of these are on; a fourth: not from these maps. In two rows: either way will do |
-| `warnings` | What can be missed: `kind` as in `Guide.java`, `ids` of what is stored `in` (`Guide.has`). Shown from the story flags `from` until `late`, when it is lost; `last`: a last chance from then on; `hide`, `done`: not shown any more; `needs`: only with these; `by`: without them it is lost by then; `areas`: only there; `maps`: who is on one of these is not too late yet; `keep`: it says more than the count of the place, and is shown beside it |
+| `cards` | The parts of the story, by flags: `from` until `to`; `optional` and `branch`: beside the main way |
+| `warnings` | What can be missed: `id` is its own, `p` says how urgent it is (1 may be a last chance, 3 is only told when asked), `within`: only during this card; `kind` as in `Guide.java`, `ids` of what is stored `in` (`Guide.has`). Shown from the story flags `from` until `late`, when it is lost; `last`: a last chance from then on; `hide`, `done`: not shown any more; `needs`: only with these; `by`: without them it is lost by then; `areas`: only there; `maps`: who is on one of these is not too late yet; `keep`: it says more than the count of the place, and is shown beside it; `closes`: the areas in which its end lies; `soon`: while this flag is off it is still ahead (`soon` is also the sentence for that); `cost`: 2 = an achievement is lost in this save, 1 = another save makes up for it. Its texts are `text`, and in two short lines `head` (what) and `sub` (where and by when), `_one` for a single thing; `when`: by when, in a few words (`timed`: `sub` says it already); `now`: instead of `more` while it is a last chance. `end`: how far into the story its end lies |
 | `also` | In a warning: more things, each with its own `kind`, `in` and `ids`. `if`: only once these flags are on; `late`: its own end; `calm`: that end is far away. `ahead`, also in the warning itself: what cannot be reached yet counts too |
 | `lost` | `[treasure flag, text of what is in it, whether other chests hold the same]` of the chests that can be lost; no text: money, `-`: nothing |
 | `sea` | The enemies that are only met at sea |
 | `hints` | Shown from the story flag `from` until `until` (empty: to the end; or `["s", n, …]`: any of these flags, `["t", …]`: of the chests, `["w", n]`: a word that is learned): a nudge (`first`) and the `answer`. `areas`: where it comes before the others; `optional`: only there |
 | `unless` | In a warning: the areas where it is not shown |
 | `at` | In a warning or a hint whose sentence says "here" or "this place": the areas that it means. Elsewhere the name of that place stands before it |
-| `say` | Our words for counts: one and many, `{n}` is the number. In a warning `{n}` is all that is missing; beside `{m}` enemies or `{p}` places only what is to be found |
+| `live` | Where the enemies live that come while walking about: `[number, 1 = comes seldom, home, …]`, a home `[area, story flags from, story flags until, names of floors …]`. Instead of an area: -2 times the number of a map of the world is its open country, one less its sea |
+| `ways` | How to get an achievement (`goal`) that no warning and no hint leads to, for who asks |
+| `say` | Our words for counts and for the achievements (`goals`, by the game's name for each): one and many, `{n}` is the number. In a warning `{n}` is all that is missing; beside `{m}` enemies or `{p}` places only what is to be found |
 
 ## Testing
 
