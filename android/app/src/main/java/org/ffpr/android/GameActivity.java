@@ -251,7 +251,7 @@ public class GameActivity extends SDLActivity {
         nativeSetenv("NINAH_VK_DRIVER_NAME", vk.name);
         nativeSetenv("NINAH_VK_TEMP_DIR", VulkanDriverManager.tempDir(this).getAbsolutePath());
         nativeSetenv("W64_LANG", Locale.getDefault().stripExtensions().toLanguageTag());
-        if (Games.KNOWN[0].equalsIgnoreCase(running)) {
+        if (Games.order(running) < Games.KNOWN.length) {
             String walk = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getString(Launcher.PREF_WALK, "");
             if (walk.equals("60") || walk.equals("80") || walk.equals("120")) nativeSetenv("W64_WALK", walk);
         }

@@ -272,9 +272,9 @@ public class Launcher extends Activity {
 
     private void refresh() {
         List<Games.Game> gs = Games.list(this);
-        boolean hasFfi = false;
-        for (Games.Game g : gs) if (Games.KNOWN[0].equalsIgnoreCase(g.name)) hasFfi = true;
-        walkBox.setVisibility(hasFfi ? View.VISIBLE : View.GONE);
+        boolean anyKnown = false;
+        for (Games.Game g : gs) if (Games.order(g.name) < Games.KNOWN.length) anyKnown = true;
+        walkBox.setVisibility(anyKnown ? View.VISIBLE : View.GONE);
         StringBuilder now = new StringBuilder();
         for (Games.Game g : gs) now.append(g.dir).append('|').append(g.complete).append('|').append(g.have).append('/').append(g.total)
                 .append('|').append(g.old).append('|').append(g.found).append('|').append(g.needed).append('\n');

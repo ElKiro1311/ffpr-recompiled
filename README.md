@@ -66,9 +66,9 @@ zero. Uninstalling the app deletes them, and **Copy saves to a folder** does not
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
 
-**Walking speed (*Final Fantasy I*).** The game walks at a speed that does not fit 60 images per second, so the background moves
-in small jerks. **Walking speed**, in the list of games, offers **Smooth, same speed**, **Smooth, slower (75%)** and **Smooth,
-faster (150%)**; it stays **As in the game** until you change it, and takes effect the next time you open the game.
+**Walking speed.** The games walk at a speed that does not fit 60 images per second, so the background moves in small jerks.
+**Walking speed**, in the list of games, offers **Smooth, same speed**, **Smooth, slower (75%)** and **Smooth, faster (150%)**, for
+all six games; it stays **As in the game** until you change it, and takes effect the next time you open a game.
 
 **Dual-screen mode.** On a device with two screens of its own, such as the AYN Thor, the switch above the list of games turns it on.
 The other screen then shows the map of the place with its
