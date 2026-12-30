@@ -76,14 +76,30 @@ final class Achievements {
 
     /** What it asks for. The ones of the story only say which part they are: the player may not have got there. */
     static String text(Context c, List<Goal> all, Goal g) {
-        Resources r = c.getResources();
         if (story(g)) {
             int part = 1;
             for (Goal o : all) if (o == g) break; else if (story(o)) part++;
-            return r.getString(R.string.ach_story, part);
+            return c.getString(R.string.ach_story, part);
         }
-        String goal = NumberFormat.getIntegerInstance().format(g.goal);
-        switch (g.name) {
+        boolean secret = false;
+        for (Goal o : all) secret |= o.name.equals(SECRET_SUMMONS);
+        String t = text(c, g.name, g.type, g.goal, g.earned(), secret);
+        return t != null ? t : g.goal > 1 ? g.name + " " + NumberFormat.getIntegerInstance().format(g.goal) : g.name;
+    }
+    private static final String SECRET_SUMMONS = "all_hidden_summon";
+    /** The same words for the guide, which has none of its own for some of them. kept: the text of achievements.txt. */
+    static Guide.Words words(Context c, String kept) {
+        boolean secret = kept.contains("goal " + SECRET_SUMMONS + " ");
+        return new Guide.Words() {
+            @Override public String of(String name, int type, int goal, boolean earned) { return text(c, name, type, goal, earned, secret); }
+        };
+    }
+    /** null: not one that we know. Until it is earned it names nobody and nothing that the player may not have met: those have a second
+     *  text (_unmet). secretSummons: the game has some, with a goal of their own. */
+    private static String text(Context c, String name, int type, int n, boolean earned, boolean secretSummons) {
+        Resources r = c.getResources();
+        String goal = NumberFormat.getIntegerInstance().format(n);
+        switch (name) {
             case "all_achievement": return r.getString(R.string.ach_all);
             case "total_gil": return r.getString(R.string.ach_gil, goal);
             case "monster_hunt": return r.getString(R.string.ach_monsters, goal);
@@ -96,27 +112,27 @@ final class Achievements {
             case "equip_skill_master": return r.getString(R.string.ach_weapon_skill);
             case "magic_skill_master": return r.getString(R.string.ach_spell_skill);
             // FF III counts the level of one job, FF V how many jobs are mastered
-            case "job_master": return g.type == 17 ? r.getString(R.string.ach_job_level, goal) : r.getQuantityString(R.plurals.ach_jobs, g.goal, g.goal);
+            case "job_master": return type == 17 ? r.getString(R.string.ach_job_level, goal) : r.getQuantityString(R.plurals.ach_jobs, n, n);
             case "get_hidden_item": return r.getString(R.string.ach_hidden_items);
-            case "get_weapon": case "get_sealed_weapon": return r.getString(R.string.ach_sealed);
-            case "all_summon":                     // (only FF IV has secret ones, with a goal of their own)
-                for (Goal o : all) if (o.name.equals("all_hidden_summon")) return r.getString(R.string.ach_summons);
-                return r.getString(R.string.ach_all_summons);
-            case "all_hidden_summon": return r.getString(R.string.ach_secret_summons);
+            // FF IV asks for six chests, and two of them hold no weapon
+            case "get_weapon": if (secretSummons) return r.getString(R.string.ach_guarded);
+            case "get_sealed_weapon": return r.getString(earned ? R.string.ach_sealed : R.string.ach_sealed_unmet);
+            case "all_summon": return r.getString(secretSummons ? R.string.ach_summons : R.string.ach_all_summons);     // (only FF IV has secret ones)
+            case SECRET_SUMMONS: return r.getString(R.string.ach_secret_summons);
             case "get_hidden_job": return r.getString(R.string.ach_secret_job);
-            case "ultimate_omega": return r.getString(R.string.ach_defeat, "Omega");
-            case "ultimate_dragon": return r.getString(R.string.ach_defeat, "Shinryu");
+            case "ultimate_omega": return earned ? r.getString(R.string.ach_defeat, "Omega") : r.getString(R.string.ach_defeat_unmet);
+            case "ultimate_dragon": return earned ? r.getString(R.string.ach_defeat, "Shinryu") : r.getString(R.string.ach_defeat_other_unmet);
             case "magic_learning": case "blue_magic_master": return r.getString(R.string.ach_blue_magic, goal);
             case "piano_master": return r.getString(R.string.ach_piano);
-            case "coliseum_champion": return r.getString(R.string.ach_coliseum);
-            case "machinery_master": return r.getString(R.string.ach_tools);
-            case "magicite_collect": return r.getString(R.string.ach_magicite, goal);
-            case "monk_master": return r.getString(R.string.ach_blitz);
-            case "samurai_master": return r.getString(R.string.ach_bushido);
-            case "wild_master": return r.getString(R.string.ach_leap, goal);
-            case "gambler_master": return r.getString(R.string.ach_slot);
+            case "coliseum_champion": return r.getString(earned ? R.string.ach_coliseum : R.string.ach_coliseum_unmet);
+            case "machinery_master": return r.getString(earned ? R.string.ach_tools : R.string.ach_tools_unmet);
+            case "magicite_collect": return r.getString(earned ? R.string.ach_magicite : R.string.ach_magicite_unmet, goal);
+            case "monk_master": return r.getString(earned ? R.string.ach_blitz : R.string.ach_blitz_unmet);
+            case "samurai_master": return r.getString(earned ? R.string.ach_bushido : R.string.ach_bushido_unmet);
+            case "wild_master": return r.getString(earned ? R.string.ach_leap : R.string.ach_leap_unmet, goal);
+            case "gambler_master": return r.getString(earned ? R.string.ach_slot : R.string.ach_slot_unmet);
             case "auction_battle": return r.getString(R.string.ach_auction);
-            default: return g.goal > 1 ? g.name + " " + goal : g.name;
+            default: return null;
         }
     }
 
