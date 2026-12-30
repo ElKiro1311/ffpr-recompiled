@@ -1,6 +1,6 @@
 /* The guide of the second screen: how far the player has got, for Guide.java, which knows what is left to find.
- * A few times a second, from the game's own main thread: the flags of the story and of the chests (two arrays of bits) and the map;
- * from Final Fantasy II on also its words, the abilities learned, the enemies and places that any save of this player has seen, and a few things in the bag.
+ * A few times a second, from the game's own main thread: the flags of the story and of the chests (two arrays of bits) and the map,
+ * the words and abilities learned, the enemies and places that any save of this player has seen, and a few things in the bag.
  * The answer is left as one JSON, only when something has changed. Nothing is done unless the player has turned the guide on. */
 #define _GNU_SOURCE
 #include "managed.h"
@@ -79,10 +79,10 @@ static uint64_t try_ask(int way, uint64_t obj, void **args, int *failed)
 static uint64_t ask(int way, uint64_t obj, void **args) { int failed; return try_ask(way, obj, args, &failed); }
 static int ask_num(int way, uint64_t obj) { uint64_t box = ask(way, obj, NULL); return box ? (int)rd32(box + 16) : 0; }
 /* Where a field is depends on the class that has it. `bits` is of two, the story's and the chests': one entry for each. */
-enum { SCENARIO, TREASURE, STORY_BITS, CHEST_BITS, ITEMS, SIZE, SLOTS, LAST, ENTRIES, COUNT, FIELDS };
+enum { SCENARIO, TREASURE, STORY_BITS, CHEST_BITS, ITEMS, SIZE, SLOTS, LAST, ENTRIES, COUNT, GLOBAL, FIELDS };
 static struct { const char *name; uint32_t at; } g_field[FIELDS] = {
     [SCENARIO] = { "scenario", 0 }, [TREASURE] = { "treasure", 0 }, [STORY_BITS] = { "bits", 0 }, [CHEST_BITS] = { "bits", 0 },
-    [ITEMS] = { "_items", 0 }, [SIZE] = { "_size", 0 }, [SLOTS] = { "_slots", 0 }, [LAST] = { "_lastIndex", 0 }, [ENTRIES] = { "entries", 0 }, [COUNT] = { "count", 0 },
+    [ITEMS] = { "_items", 0 }, [SIZE] = { "_size", 0 }, [SLOTS] = { "_slots", 0 }, [LAST] = { "_lastIndex", 0 }, [ENTRIES] = { "entries", 0 }, [COUNT] = { "count", 0 }, [GLOBAL] = { "global", 0 },
 };
 static uint64_t fld(uint64_t obj, int f)
 {
@@ -222,8 +222,8 @@ static void to_file(void)
 /* Called each time the main thread looks for messages: once per frame. */
 void w64_guide_poll(CPU *c)
 {
-    static uint64_t main_thread; static int inside, warm, frame, loaded, walks, last = -1, more, turn; static char want[ASK_MAX];
-    static double sum, worst; static int turns;
+    static uint64_t main_thread; static int inside, warm, frame, loaded, walks, last = -1, more, turn, loads; static char want[ASK_MAX];
+    static double sum, worst; static int turns; static uint64_t global;
     if (!main_thread) main_thread = w64_thread_id();
     if (w64_thread_id() != main_thread || inside || g_off) return;
 #ifdef W64_TOUR
@@ -244,18 +244,20 @@ void w64_guide_poll(CPU *c)
     walks = store && user && begun(store) && (walks || state == GS_PLAYER || state == GS_RIDE);      /* nothing is said before that */
     if (walks && !g_off) {
         int other = 0;                                        /* another thing in the bag is asked for: its answer does not wait */
+        uint64_t save = fld(store, GLOBAL);                   /* only a load brings a new one (DataStorage.Deserialize), also of the same save */
+        if (save != global) { global = save; loads++; }
         if (!loaded) g_names.n = 0;
         if (!loaded || (last == GS_MENU && state != last)) { g_asking.n = 0; g_nknown = 0; more = 1; }      /* (the language may be another one: until all are there the old ones hold) */
         pthread_mutex_lock(&g_mu);
         if (strcmp(want, g_ask)) { strcpy(want, g_ask); more = 1; other = strchr(want, 'i') != NULL; }
         pthread_mutex_unlock(&g_mu);
         if (more && state != GS_BATTLE && !(more = names(want))) g_names = g_asking;
-        if (w64_deck_game() > 1 && (!loaded || (state != GS_BATTLE && (other || state != last || ++turn % 20 == 0)))) {      /* (it changes slowly) */
+        if (!loaded || (state != GS_BATTLE && (other || state != last || ++turn % 20 == 0))) {      /* (it changes slowly) */
             O = &g_slow; O->n = 0;
             remembered(user, want);
         }
         O = &g_now; O->n = 0;
-        put("{\"game\":%d,\"loaded\":true,\"map\":%d,\"area\":%d", w64_deck_game(), ask_num(MAP, user), ask_num(AREA, user));
+        put("{\"game\":%d,\"loaded\":true,\"load\":%d,\"map\":%d,\"area\":%d", w64_deck_game(), loads, ask_num(MAP, user), ask_num(AREA, user));
         flags("s", store, SCENARIO);
         flags("t", store, TREASURE);
         put("%.*s,\"areas\":{%.*s}}", (int)g_slow.n, g_slow.b, (int)g_names.n, g_names.b);

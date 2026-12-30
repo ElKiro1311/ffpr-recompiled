@@ -75,12 +75,13 @@ juego.
 **Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla. Conoce
 los juegos de abajo; con los demás no cambia nada. Cuenta los cofres que quedan donde estás y los enseña en el mapa si se lo
 pides. Si te atascas da primero una pista, y la respuesta solo si vuelves a preguntar. También recuerda lo que encontraste en los
-lugares que dejaste atrás, y desde Final Fantasy II avisa antes de que algo se pierda para siempre. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no se lo pides, y en
+lugares que dejaste atrás, y en cuáles hay enemigos que nunca has vencido. Desde Final Fantasy II avisa antes de que algo se pierda para siempre: dónde, hasta cuándo
+y qué se pierde con ello. Dice cuánto falta para cada logro. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no se lo pides, y en
 sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
 
 - I: 249 cofres y 37 pistas.
 
-- II: 234 cofres, 18 avisos y 63 pistas.
+- II: 234 cofres, 21 avisos y 63 pistas.
 
 - III: todavía no.
 
