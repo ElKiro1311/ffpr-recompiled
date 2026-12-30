@@ -234,19 +234,24 @@ static void on_sigbus(int sig, siginfo_t *si, void *ucv)
 }
 #endif
 
-/* The functions that each game is known to use (assets/functions/<build id>.bin, tools/function_list.py) are
- * translated while it starts, so that it seldom has to wait for one. W64_AHEAD=0 turns it off. */
+/* The functions that each game is known to use (assets/functions/<name>.bin, tools/function_list.py) are translated while it
+ * starts, so that it seldom has to wait for one. W64_AHEAD=0 turns it off. The name is the TimeDateStamp and the SizeOfImage of
+ * GameAssembly.dll, not the build id: a few bytes that a player has changed (UnityPlayer.dll for changed bundles, walk.c) give
+ * another build id, and the addresses still fit. What a list has beyond the code that is there is not translated. */
 __attribute__((weak)) void *w64_read_asset(const char *name, size_t *size) { (void)name; (void)size; return NULL; }
 static void ahead_done(uint32_t count, uint32_t ms) { w64_log("[jit] %u functions translated ahead in %u ms", count, ms); }
-static void translate_ahead(const char *id)
+static void translate_ahead(void)
 {
     const char *e = getenv("W64_AHEAD");
     if (e && *e == '0') return;
+    const w64_module_t *game = w64_module_find("GameAssembly.dll");
+    if (!game) return;
     char name[64];
     size_t size = 0;
-    snprintf(name, sizeof name, "functions/%s.bin", id);
+    snprintf(name, sizeof name, "functions/%08x%08x.bin", rd32(game->base + rd32(game->base + 0x3c) + 8), (uint32_t)game->size);
     void *list = w64_read_asset(name, &size);
     if (list) w64_jit_translate_ahead(list, size, ahead_done);
+    else w64_log("[jit] no %s: nothing is translated ahead", name);
     free(list);
 }
 
@@ -279,7 +284,7 @@ int w64_jit_setup(const char *userdir)
     w64_jit_stats(&comp, &cached);
     w64_log("[jit] ready: %d images, build %s, %llu functions from %s", g_nmods, id, (unsigned long long)cached, cdir);
     g_jit_ready = 1;
-    translate_ahead(id);
+    translate_ahead();
     return 0;
 }
 
