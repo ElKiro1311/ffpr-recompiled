@@ -1,0 +1,9 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Final Fantasy IV Pixel Remaster",
+  "wikidata": "Q110493007",
+  "system": "PC (Windows)",
+  "type": "recomp",
+  "targets": ["Android"],
+  "status": "in-progress"
+}

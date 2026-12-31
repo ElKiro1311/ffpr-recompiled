@@ -1,0 +1,9 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Final Fantasy V Pixel Remaster",
+  "wikidata": "Q110493122",
+  "system": "PC (Windows)",
+  "type": "recomp",
+  "targets": ["Android"],
+  "status": "in-progress"
+}
