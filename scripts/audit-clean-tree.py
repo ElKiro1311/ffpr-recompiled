@@ -46,7 +46,7 @@ def is_allowed_media(rel: Path) -> bool:
 
 
 def is_function_list(p, rel) -> bool:
-    """assets/functions/<build id>.bin: addresses of functions (tools/function_list.py) and nothing else."""
+    """assets/functions/<name>.bin: addresses of functions (tools/function_list.py) and nothing else."""
     if not re.fullmatch(r"android/app/src/main/assets/functions/[0-9a-f]{16}\.bin", rel.as_posix()):
         return False
     data = p.read_bytes()

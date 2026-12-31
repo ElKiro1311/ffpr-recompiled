@@ -54,6 +54,13 @@ am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
 were on the device in a folder next to them. **Copy saves to a folder** is the way back. Do that before uninstalling the app:
 Android deletes its games and saves with it.
 
+**Older saves.** With **Keep copies of the saves** on, the app copies the saves of a game when you open it, before the game runs, and
+when you switch to another app or the device goes to sleep, if something has changed. After you quit in the game's own menu, the copy
+is made the next time you open it. The last 10 copies stay, and before them one for each of 10 days: usually less than half a megabyte
+each. **Go back to older saves** puts one of them back, and copies the saves of now first. The copies are in `saves kept`, in the
+folder of each game's saves and settings. RecompLauncher does not see them, and uninstalling the app deletes them too. With less than
+64 MB free, no copy is made and there is no going back.
+
 **Cloud saves.** With [RecompLauncher](https://recomplauncher.com) on the same device, its cloud saves work with nothing to set up:
 the app has RecompLauncher's save door, which lets RecompLauncher alone (it checks its name and signature) copy the saves of the
 six games, and nothing else, while no game is open.
@@ -66,20 +73,34 @@ zero. Uninstalling the app deletes them, and **Copy saves to a folder** does not
 **Controls.** Gamepads work, and the games draw the buttons of the one you use. Without a gamepad there is one on the screen, and
 the menus can be tapped: the first tap selects and the second one confirms.
 
-**Walking speed (*Final Fantasy I*).** The game walks at a speed that does not fit 60 images per second, so the background moves
-in small jerks. **Walking speed**, in the list of games, offers **Smooth, same speed**, **Smooth, slower (75%)** and **Smooth,
-faster (150%)**; it stays **As in the game** until you change it, and takes effect the next time you open the game.
+**Walking speed.** The games walk at a speed that does not fit 60 images per second, so the background moves in small jerks.
+**Walking speed**, in the list of games, offers **Smooth, same speed**, **Smooth, slower (75%)** and **Smooth, faster (150%)**, for
+all six games; it stays **As in the game** until you change it, and takes effect the next time you open a game.
 
 **Dual-screen mode.** On a device with two screens of its own, such as the AYN Thor, the switch above the list of games turns it on.
 The other screen then shows the map of the place with its
 doors and shops, your party, the items with what they do, the enemies and their HP in a battle, and the boosts of the game, to
 change with a tap. **Hide** closes it until you come back to the game. It is off until you turn it on. A TV or a monitor keeps mirroring the game.
 
-**Guide.** With the dual-screen mode on, the **Guide** switch under it adds a guide to the other screen. For now it knows Final Fantasy I;
-with the other games nothing changes. It counts the chests that are left where you are, and shows them on the map if you ask. When you
-are stuck it gives a nudge first, and the answer only if you ask again. It also remembers what you found in the places behind you.
+**Guide.** With the dual-screen mode on, the **Guide** switch under it adds a guide to the other screen. It knows the games below;
+with the others nothing changes. It counts the chests that are left where you are, and shows them on the map if you ask. When you
+are stuck it gives a nudge first, and the answer only if you ask again. It also remembers what you found in the places behind you,
+and in which of them there are enemies that you have never beaten. From Final Fantasy II on it warns you before something can be missed
+for good: where, by when, and what is lost with it. It says how far each achievement is.
 It follows the game by itself, names nothing that you have not met unless you ask for it, and its settings say
 how much it shows. It uses no network. It is off until you turn it on.
+
+- I: 249 chests and 37 nudges.
+
+- II: 234 chests, 21 warnings and 63 nudges.
+
+- III: 367 chests, 77 hidden things, 19 warnings and 83 nudges.
+
+- IV: 342 chests, 54 hidden things, 15 warnings and 81 nudges.
+
+- V: 216 chests, 45 hidden things, 47 warnings and 122 nudges.
+
+- VI: 214 chests, 50 hidden things, 61 warnings and 172 nudges.
 
 **Settings.** If the device gets hot, **Lower resolution** helps a little. If its own Vulkan driver gives trouble, the app can
 use one that you import: an Adrenotools `.zip` or an `.so`.

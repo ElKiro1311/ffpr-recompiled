@@ -1,6 +1,7 @@
 //! Clean-room `libninahjit.so` entrypoint: on-device x86-64 -> ARM64/x86-64 Cranelift JIT
 //! for multi-module Win64 PE images (zero copyrighted game bytes).
 
+pub mod ahead;
 pub mod arena;
 pub mod cache;
 pub mod cpu;
@@ -136,9 +137,16 @@ impl JitEngine {
     }
 
     /// Translates the functions of `list` that are not there yet, in the order of the list.
-    fn translate_ahead(&self, list: &[u64], next: &AtomicUsize) {
+    /// `pause_ms` is slept between batches (0 = no pause); each batch is published
+    /// (and so saved to the disk cache) before the pause, so closing midway keeps it.
+    fn translate_ahead(&self, list: &[u64], next: &AtomicUsize, pause_ms: u32) {
         const STEP: usize = 16;
+        let mut first = true;
         loop {
+            if !first && pause_ms > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(pause_ms as u64));
+            }
+            first = false;
             let from = next.fetch_add(STEP, Ordering::Relaxed);
             if from >= list.len() {
                 return;
@@ -311,8 +319,10 @@ pub unsafe extern "C" fn w64_jit_open_cache(cache_dir: *const c_char, id_out: *m
 
 /// Translates functions that the game is known to use, in threads of low priority, so that it finds them ready.
 /// `list`: 32-bit offsets from 0x140000000, in the order in which the game came to need them.
+/// `requested_threads`: 0 = factory (see `ahead::factory_threads`), 1..=12 = that many threads.
+/// `pause_ms`: slept between batches (clamped by `ahead::clamp_pause`); reported back through `done`.
 #[no_mangle]
-pub unsafe extern "C" fn w64_jit_translate_ahead(list: *const u8, size: usize, done: extern "C" fn(count: u32, ms: u32)) {
+pub unsafe extern "C" fn w64_jit_translate_ahead(list: *const u8, size: usize, requested_threads: i32, pause_ms: u32, done: extern "C" fn(count: u32, ms: u32, threads: u32, pause_ms: u32)) {
     let bytes = core::slice::from_raw_parts(list, size);
     let list: Arc<Vec<u64>> = Arc::new(
         bytes.chunks_exact(4).map(|b| 0x1_4000_0000 + u32::from_le_bytes(b.try_into().unwrap()) as u64)
@@ -321,16 +331,18 @@ pub unsafe extern "C" fn w64_jit_translate_ahead(list: *const u8, size: usize, d
     if list.is_empty() {
         return;
     }
-    let threads = std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(2).clamp(1, 12);
+    let available = std::thread::available_parallelism().map_or(2, |n| n.get());
+    let threads = ahead::resolve_threads(requested_threads, available);
+    let pause_ms = ahead::clamp_pause(pause_ms);
     let (next, left) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(threads)));
     let start = std::time::Instant::now();
     for _ in 0..threads {
         let (list, next, running) = (list.clone(), next.clone(), left.clone());
         let t = std::thread::Builder::new().name("translate".into()).stack_size(16 << 20).spawn(move || {
             libc::setpriority(libc::PRIO_PROCESS, 0, 10); // (only this thread)
-            engine().translate_ahead(&list, &next);
+            engine().translate_ahead(&list, &next, pause_ms);
             if running.fetch_sub(1, Ordering::AcqRel) == 1 {
-                done(list.len() as u32, start.elapsed().as_millis() as u32);
+                done(list.len() as u32, start.elapsed().as_millis() as u32, threads as u32, pause_ms);
             }
         });
         if t.is_err() {

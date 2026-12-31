@@ -200,6 +200,18 @@ public final class RecompSaveDoor extends ContentProvider {
         return fileOf(parts);
     }
 
+    // FFPR addition (the only change from the RecompLauncher copy): while SaveCopies is in the middle
+    // of going back to an older copy (`saves kept/making`, `ready`, or `was` waiting for the renames
+    // and cleanup), a file written here lands in a `saves` folder that the app then puts aside unseen.
+    // Writing is refused until the app has finished the way back; reading is still allowed.
+    private boolean goingBack(File f) {
+        for (File dir = f; dir != null; dir = dir.getParentFile()) {
+            File kept = new File(dir, "saves kept");
+            if (new File(kept, "making").exists() || new File(kept, "ready").exists() || new File(kept, "was").exists()) return true;
+        }
+        return false;
+    }
+
     // ---------- what the launcher asks ----------
 
     @Override
@@ -297,7 +309,7 @@ public final class RecompSaveDoor extends ContentProvider {
         Bundle out = new Bundle();
         File a = fileOf(from);
         File b = fileOf(to);
-        if (a == null || b == null || !from.endsWith(PART) || !a.isFile()) {
+        if (a == null || b == null || !from.endsWith(PART) || !a.isFile() || goingBack(b)) {
             out.putBoolean("ok", false);
             return out;
         }
@@ -309,7 +321,7 @@ public final class RecompSaveDoor extends ContentProvider {
     private Bundle delete(String path) {
         Bundle out = new Bundle();
         File f = fileOf(path);
-        boolean ok = f != null && f.isFile() && f.delete();
+        boolean ok = f != null && f.isFile() && !goingBack(f) && f.delete();
         if (ok) {
             pruneEmpty(f.getParentFile(), path);
         }
@@ -342,6 +354,9 @@ public final class RecompSaveDoor extends ContentProvider {
         // Writes only ever go to a temporary file (see move).
         if (!f.getName().endsWith(PART)) {
             throw new FileNotFoundException("Write to a temporary file first.");
+        }
+        if (goingBack(f)) {
+            throw new FileNotFoundException("Saves are being put back; try again in a moment.");
         }
         File dir = f.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {

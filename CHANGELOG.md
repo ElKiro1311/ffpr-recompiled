@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.8.0-alpha (2026-12-31)
+
+- **The guide on the second screen now covers all six games, with a new look**: in addition to *Final Fantasy I*, the guide now
+  works in *Final Fantasy II* to *VI*, with warnings before things can be missed for good, hidden items, and a refreshed look
+  matching the app. In *Final Fantasy V*, places on the world map also stand where they belong. This is the work of
+  [@catmona](https://github.com/catmona)
+  ([pull request #9](https://github.com/ElKiro1311/ffpr-recompiled/pull/9),
+  [pull requests #11](https://github.com/ElKiro1311/ffpr-recompiled/pull/11) to
+  [#15](https://github.com/ElKiro1311/ffpr-recompiled/pull/15),
+  [#16](https://github.com/ElKiro1311/ffpr-recompiled/pull/16) and
+  [#17](https://github.com/ElKiro1311/ffpr-recompiled/pull/17)). Thank you! It stays off until you turn on **Guide** under
+  **Dual-screen mode**.
+- **Battle info on the second screen**: during a battle, the party's HP, MP and conditions now update as the battle goes on
+  ([pull request #18](https://github.com/ElKiro1311/ffpr-recompiled/pull/18)); enemies that are not on the field are no longer
+  listed, and after a pause there is no stale answer left from before
+  ([pull request #20](https://github.com/ElKiro1311/ffpr-recompiled/pull/20)). This is the work of
+  [@catmona](https://github.com/catmona). Thank you!
+- **Save copies and going back to an older save**: an optional setting (**Keep copies of the saves**), off until you turn it on,
+  keeps copies of each game's saves when you open it and when you switch away from it if anything has changed (the last 10, and
+  before them one for each of 10 days). **Go back to older saves** restores a copy after saving your current ones first. This is
+  the work of [@catmona](https://github.com/catmona) ([pull request #10](https://github.com/ElKiro1311/ffpr-recompiled/pull/10)).
+  Thank you!
+- **Smoother walking in all six games**: **Walking speed** now works in *Final Fantasy II* to *VI* as well as *I*. It stays
+  **As in the game** until you change it, with **Smooth, same speed**, **Smooth, slower (75%)** and **Smooth, faster (150%)**. The
+  support for *II* to *VI* is the work of [@catmona](https://github.com/catmona)
+  ([pull request #21](https://github.com/ElKiro1311/ffpr-recompiled/pull/21)). Thank you! In *Final Fantasy V*, the world-map fix is off by
+  default: the ship was smooth on a console with **Smooth, same speed**, but walking there may still move in jerks. In
+  *Final Fantasy VI*, the world map is smooth by default with **Smooth, same speed**; **Smooth, slower (75%)** was measured smooth
+  on a console, and **Smooth, faster (150%)** has not been measured yet.
+- **Less heat on a game's first start**: the app now prepares each game's known functions using 1 thread with a 100 ms pause
+  between batches, so the device stays cooler at the cost of a slower first start.
+- **Known functions found by `GameAssembly.dll` alone**: the list of functions translated ahead is now matched using only
+  `GameAssembly.dll`, so it is still used when another file has been changed (such as `UnityPlayer.dll` for mods or a different
+  walking speed). This is the work of [@catmona](https://github.com/catmona)
+  ([pull request #19](https://github.com/ElKiro1311/ffpr-recompiled/pull/19)). Thank you!
+
+**Tried on an AYN Thor**: the new guide was seen in all six games; the enemies on the second screen were seen in *I*, *II* and
+*VI*; and smooth walking was seen in *I*, *II*, *III* and *IV*. In a test build on the console, the world map of *Final Fantasy VI*
+was smooth with **Smooth, same speed** and with **Smooth, slower (75%)**, and a game's first start ran cooler (preparing with 1 thread, so it
+takes longer). With the final APK, saves of *I* and *V* were loaded, and going back to a copy of the saves of *V* restored the same
+files.
+**Not tried**: walking on foot in *Final Fantasy V*, **Smooth, faster (150%)** on the world map of *Final Fantasy VI*, and the ship in
+other games. Please
+[tell us how it goes](https://github.com/ElKiro1311/ffpr-recompiled/issues).
+
 ## 0.7.0-alpha (2026-12-28)
 
 - **The map on the second screen no longer goes blank at doors**: the old map stays and darkens until the new one is there, and the

@@ -14,19 +14,29 @@
     <string name="msg_saves_out">Partidas copiadas: %1$s. En el PC van en Documentos\\My Games, con el juego cerrado.</string>
     <string name="err_no_saves">No hay partidas en esta carpeta. En el PC están en Documentos\\My Games\\FINAL FANTASY … PR: copia aquí esa carpeta y elígela.</string>
     <string name="err_no_saves_here">Todavía no hay partidas.</string>
+    <string name="opt_copies">Guardar copias de las partidas: las de cada juego al abrirlo y al pasar a otra app, si algo ha cambiado (las 10 últimas y, antes de esas, una por cada uno de 10 días)</string>
+    <string name="btn_saves_back">Volver a partidas anteriores</string>
+    <string name="btn_go_back">Volver a estas</string>
+    <string name="copies_none">Todavía no hay copias. Activa «Guardar copias de las partidas», más abajo, y la app hará una al abrir un juego que tenga partidas.</string>
+    <string name="copies_open">Este juego sigue abierto. Ciérralo primero.</string>
+    <string name="copies_ask">Todas las partidas de %1$s quedarán como estaban entonces. Las que tienes ahora se guardan antes, como la copia más reciente de esta lista.</string>
+    <string name="copies_back">%1$s vuelve a tener sus partidas de %2$s.</string>
+    <string name="copies_failed">Tus partidas están como estaban. No ha funcionado: %1$s</string>
+    <string name="copies_stuck">La vuelta a partidas anteriores de %1$s se cortó y no se puede terminar: %2$s. Las partidas están a salvo en la carpeta «saves kept», pero el juego no las encontraría, así que todavía no se abre. Prueba otra vez o reinicia el aparato.</string>
+    <string name="btn_try_again">Probar otra vez</string>
     <string name="opt_low_res">Menos resolución (máximo %1$d píxeles de ancho)</string>
     <string name="opt_touch_pad">Mostrar siempre el mando en pantalla (si no, solo cuando no hay ningún mando conectado)</string>
     <string name="opt_notice_top">Mostrar los logros conseguidos arriba a la derecha (si no, abajo a la derecha)</string>
-    <string name="walk_title">Velocidad al andar en Final Fantasy (I)</string>
+    <string name="walk_title">Velocidad al andar</string>
     <string name="walk_as_game">Como en el juego</string>
     <string name="walk_smooth_same">Suave, a la misma velocidad</string>
     <string name="walk_smooth_75">Suave, más lento (75 %)</string>
     <string name="walk_smooth_150">Suave, más rápido (150 %)</string>
-    <string name="walk_help">El juego anda a una velocidad que no encaja en 60 imágenes por segundo, y por eso el fondo avanza a tironcitos. Se nota la próxima vez que abras el juego.</string>
+    <string name="walk_help">Los juegos andan a una velocidad que no encaja en 60 imágenes por segundo, y por eso el fondo avanza a tironcitos. Vale para los seis juegos. Se nota la próxima vez que abras un juego.</string>
     <string name="opt_deck">Modo de dos pantallas</string>
     <string name="opt_deck_help">El juego en la pantalla de arriba; el mapa, tu grupo, los objetos y las ayudas en la otra. Vale para los seis juegos. Elígelo antes de abrir uno.</string>
     <string name="opt_guide">Guía</string>
-    <string name="opt_guide_help">En la otra pantalla: lo que te queda por encontrar donde estás, y una pista si la pides. Final Fantasy I, por ahora.</string>
+    <string name="opt_guide_help">En la otra pantalla: lo que te queda por encontrar donde estás, y una pista si la pides. Los juegos sin guía siguen igual.</string>
     <string name="deck_map">Mapa</string>
     <string name="deck_battle">Combate</string>
     <string name="deck_items">Objetos</string>
@@ -131,48 +141,113 @@
     <string name="ach_slot">Consigue Joker\'s Death con Slot</string>
     <string name="ach_auction">Gana algo en la subasta</string>
     <string name="deck_guide">Guía</string>
-    <string name="guide_before">Antes de seguir</string>
+    <string name="ach_sealed_unmet">Consigue todas las armas de un conjunto raro</string>
+    <string name="ach_guarded">Consigue los seis tesoros vigilados de la última mazmorra</string>
+    <string name="ach_defeat_unmet">Derrota a un jefe secreto</string>
+    <string name="ach_defeat_other_unmet">Derrota a otro jefe secreto</string>
+    <string name="ach_coliseum_unmet">Gana 10 combates en una arena</string>
+    <string name="ach_tools_unmet">Consigue todas las herramientas que usa alguien del grupo</string>
+    <string name="ach_magicite_unmet">Reúne %1$s piezas de un tesoro raro</string>
+    <string name="ach_blitz_unmet">Aprende todas las técnicas de un luchador</string>
+    <string name="ach_bushido_unmet">Aprende todas las técnicas de otro luchador</string>
+    <string name="ach_leap_unmet">Aprende a luchar como %1$s enemigos distintos</string>
+    <string name="ach_slot_unmet">Consigue el resultado más raro de un juego de azar</string>
     <plurals name="guide_left_here">
         <item quantity="one">Queda %d cofre aquí</item>
         <item quantity="other">Quedan %d cofres aquí</item>
+    </plurals>
+    <plurals name="guide_left">
+        <item quantity="one">Queda %d cofre</item>
+        <item quantity="other">Quedan %d cofres</item>
     </plurals>
     <plurals name="guide_chests">
         <item quantity="one">%d cofre</item>
         <item quantity="other">%d cofres</item>
     </plurals>
+    <plurals name="guide_enemies">
+        <item quantity="one">%d enemigo</item>
+        <item quantity="other">%d enemigos</item>
+    </plurals>
+    <plurals name="guide_sea_enemies">
+        <item quantity="one">%d enemigo del mar</item>
+        <item quantity="other">%d enemigos del mar</item>
+    </plurals>
+    <string name="guide_never_beaten">Sin vencer</string>
     <string name="guide_found">%1$d de %2$d abiertos</string>
     <plurals name="guide_found_later">
         <item quantity="one">%1$d de %2$d abiertos, %3$d más adelante</item>
         <item quantity="other">%1$d de %2$d abiertos, %3$d más adelante</item>
     </plurals>
-    <string name="guide_of">%1$d de %2$d</string>
     <string name="guide_of_later">%1$d de %2$d, %3$d más tarde</string>
     <string name="guide_of_chests">%1$d de %2$d cofres</string>
-    <string name="guide_where">Mostrar dónde</string>
-    <string name="guide_where_help">Dice si hay en este piso</string>
-    <string name="guide_mark">Ver en el mapa</string>
-    <string name="guide_mark_help">Marca el sitio exacto</string>
-    <string name="guide_mark_far">El mapa puede marcar un cofre cuando estés en su piso.</string>
+    <plurals name="guide_hidden">
+        <item quantity="one">%d cosa oculta</item>
+        <item quantity="other">%d cosas ocultas</item>
+    </plurals>
+    <plurals name="guide_hidden_left_here">
+        <item quantity="one">%d cosa oculta aquí</item>
+        <item quantity="other">%d cosas ocultas aquí</item>
+    </plurals>
+    <string name="guide_found_hidden">%1$d de %2$d halladas</string>
+    <plurals name="guide_found_hidden_later">
+        <item quantity="one">%1$d de %2$d halladas, %3$d más adelante</item>
+        <item quantity="other">%1$d de %2$d halladas, %3$d más adelante</item>
+    </plurals>
+    <string name="guide_of_hidden">%1$d de %2$d ocultas</string>
+    <string name="guide_of_hidden_things">%1$d de %2$d cosas ocultas</string>
+    <plurals name="guide_hidden_later">
+        <item quantity="one">%d cosa oculta de aquí llega más adelante en la historia.</item>
+        <item quantity="other">%d cosas ocultas de aquí llegan más adelante en la historia.</item>
+    </plurals>
+    <plurals name="guide_hidden_later_there">
+        <item quantity="one">%d cosa oculta llega más adelante en la historia.</item>
+        <item quantity="other">%d cosas ocultas llegan más adelante en la historia.</item>
+    </plurals>
+    <string name="guide_later_row">%s más adelante</string>
+    <string name="guide_later_both">%1$s y %2$s llegan más adelante en la historia.</string>
+    <plurals name="guide_hidden_still">
+        <item quantity="one">Queda %d cosa oculta allí</item>
+        <item quantity="other">Quedan %d cosas ocultas allí</item>
+    </plurals>
+    <string name="guide_both_still">Quedan %1$s y %2$s allí</string>
+    <string name="guide_can_get_sub">Todavía puedes conseguir lo que queda.</string>
+    <string name="guide_missed_same">Ya no está, pero hay lo mismo en otro sitio.</string>
+    <string name="guide_missed_some_any">Parte de esto también está en otros sitios.</string>
+    <string name="guide_somebody">Lo tiene alguien</string>
+    <string name="guide_marks_here">aquí</string>
+    <string name="guide_marks_more">aquí, y más en otros pisos</string>
+    <string name="guide_rest_elsewhere">el resto en otros pisos</string>
+    <string name="guide_all_elsewhere">Todo en otros pisos</string>
+    <string name="guide_all_elsewhere_town">Todo en otras partes</string>
+    <string name="guide_on_this_floor_town">%1$s en esta parte</string>
+    <string name="guide_on_other_floor_town">%1$s en otra parte</string>
+    <string name="guide_on_other_floors_town">%1$s en otras partes</string>
+    <string name="guide_marks_more_town">aquí, y más en otras partes</string>
+    <string name="guide_rest_elsewhere_town">el resto en otras partes</string>
     <string name="guide_unmark">Quitar marcas</string>
-    <string name="guide_this_floor">En este piso</string>
-    <string name="guide_other_floor">En otro piso</string>
-    <string name="guide_other_floors">En otros pisos</string>
-    <string name="guide_none">ninguno</string>
-    <string name="guide_on_floors">%1$s en %2$d pisos</string>
     <string name="guide_here">%d aquí</string>
     <plurals name="guide_elsewhere">
         <item quantity="one">%d en otro piso</item>
         <item quantity="other">%d en otra parte</item>
     </plurals>
-    <string name="guide_clear">Aquí no te dejas nada.</string>
-    <string name="guide_stuck"></string>
+    <string name="guide_last">Última oportunidad</string>
+    <string name="guide_save">Guarda antes.</string>
+    <string name="guide_save_slot">Guarda en otra ranura.</string>
+    <string name="guide_stuck">¿Y ahora?</string>
     <string name="guide_nudge">Ver una pista</string>
     <string name="guide_nudge_close">Cerrar la pista</string>
-    <string name="guide_tell">Dime el lugar</string>
+    <string name="guide_answer_close">Cerrar la respuesta</string>
+    <string name="guide_unseen">Lugares aún sin visitar</string>
+    <string name="guide_anywhere">En cualquier parte</string>
+    <string name="guide_tell">Ver la respuesta</string>
     <string name="guide_tell_help">Esto lo desvela</string>
-    <string name="guide_back">Ya visitado</string>
-    <string name="guide_back_title">Ya visitado</string>
     <string name="guide_you">Estás aquí</string>
+    <plurals name="guide_missed">
+        <item quantity="one">%d perdido</item>
+        <item quantity="other">%d perdidos</item>
+    </plurals>
+    <string name="guide_missed_chest">El cofre ya no está, pero otros guardan lo mismo.</string>
+    <string name="guide_missed_some">Parte de esto también está en otros cofres.</string>
     <plurals name="guide_later">
         <item quantity="one">%d cofre de aquí se abre más adelante en la historia.</item>
         <item quantity="other">%d cofres de aquí se abren más adelante en la historia.</item>
@@ -185,12 +260,14 @@
         <item quantity="one">Queda %d cofre allí</item>
         <item quantity="other">Quedan %d cofres allí</item>
     </plurals>
-    <string name="guide_can_get_sub">Todavía puedes conseguir lo que queda.</string>
     <string name="guide_all_found">Aquí no te dejaste nada.</string>
+    <string name="guide_goal_app">contados aquí</string>
+    <string name="guide_earned">Conseguida</string>
+    <string name="guide_not_yet">Todavía no</string>
     <string name="guide_settings">Ajustes de la guía</string>
     <string name="guide_how_much">Cuánto mostrar</string>
     <string name="guide_counts">Solo números</string>
-    <string name="guide_counts_help">Cuántos quedan.\nNunca dónde.</string>
+    <string name="guide_counts_help">Cuántos quedan en cada lugar.\nNunca dónde exactamente.</string>
     <string name="guide_hints">Pistas</string>
     <string name="guide_hints_help">Primero números.\nMás si lo pides.</string>
     <string name="guide_everything">Todo</string>
@@ -198,6 +275,10 @@
     <string name="guide_text">Tamaño del texto</string>
     <string name="guide_normal">Normal</string>
     <string name="guide_large">Grande</string>
+    <plurals name="guide_older">
+        <item quantity="one">Perdido para siempre. Quizá siga en una partida anterior.</item>
+        <item quantity="other">Perdidos para siempre. Quizá sigan en una partida anterior.</item>
+    </plurals>
     <plurals name="guide_go_back">
         <item quantity="one">Puedes volver a por lo que queda.</item>
         <item quantity="other">Puedes volver a por lo que queda.</item>
@@ -205,8 +286,170 @@
     <string name="guide_on_this_floor">%1$s en este piso</string>
     <string name="guide_on_other_floor">%1$s en otro piso</string>
     <string name="guide_on_other_floors">%1$s en otros pisos</string>
-    <string name="guide_mark_rest">Los demás, cuando estés en su piso.</string>
+    <string name="guide_somebody_help">Habla con todos aquí.</string>
     <string name="guide_first">Una pista</string>
     <string name="guide_second">La respuesta</string>
-    <string name="guide_still_stuck">¿Sigues sin verlo?</string>
+    <plurals name="guide_missed_hidden">
+        <item quantity="one">%d perdida</item>
+        <item quantity="other">%d perdidas</item>
+    </plurals>
+    <plurals name="guide_older_hidden">
+        <item quantity="one">Perdida para siempre. Quizá siga en una partida anterior.</item>
+        <item quantity="other">Perdidas para siempre. Quizá sigan en una partida anterior.</item>
+    </plurals>
+    <string name="guide_go_on">Antes de seguir</string>
+    <string name="guide_behind">Ya visitado</string>
+    <string name="guide_achievements">Logros</string>
+    <string name="guide_lose_nothing">Nada que perder</string>
+    <string name="guide_no_hurry">Nada urgente</string>
+    <string name="guide_no_chests">Sin cofres</string>
+    <string name="guide_nothing_left">Nada pendiente</string>
+    <string name="guide_ask">Pide una pista</string>
+    <string name="guide_ask_none">Sin pistas ahora</string>
+    <string name="guide_new">Nuevo</string>
+    <string name="guide_now_nothing">Ahora no pierdes nada</string>
+    <string name="guide_go_ahead">Sigue cuando quieras.</string>
+    <string name="guide_now_calm">Nada urgente</string>
+    <string name="guide_has_time">Aún hay tiempo para esto.</string>
+    <string name="guide_do_this">Haz esto antes de seguir</string>
+    <string name="guide_is_last">Es la última oportunidad.</string>
+    <string name="guide_none_behind">Sin cofres pendientes</string>
+    <string name="guide_nothing_behind">Nada pendiente</string>
+    <string name="guide_can_wait">Aún hay tiempo</string>
+    <string name="guide_coming">Más adelante</string>
+    <string name="guide_lost_all">Ya perdido: %s</string>
+    <string name="guide_split">%1$s atrás y %2$s aquí mismo.</string>
+    <string name="guide_so_far_done">Todo lo que ya se abre está abierto.</string>
+    <string name="guide_way">Cómo llegar, lo decides tú.</string>
+    <string name="guide_in_all">Quedan %s en total.</string>
+    <string name="guide_in_all_here">Quedan %1$s en total, %2$s aquí mismo.</string>
+    <string name="guide_red">En rojo, la última oportunidad.</string>
+    <string name="guide_they_stay">Seguirán en su sitio.</string>
+    <string name="guide_stairs">Busca las escaleras.</string>
+    <string name="guide_stairs_town">Busca también por allí.</string>
+    <string name="guide_tap_where">Toca: ¿en qué piso?</string>
+    <string name="guide_tap_where_town">Toca: ¿en qué parte?</string>
+    <string name="guide_tap_mark">Toca: verlos en el mapa</string>
+    <string name="guide_tap_unmark">Toca: quitar las marcas</string>
+    <string name="guide_closest">El más cercano: %s</string>
+    <string name="guide_all_opened">Todos los cofres de aquí, abiertos</string>
+    <string name="guide_all_things">Todo lo oculto de aquí, encontrado</string>
+    <string name="guide_all_both">Todo lo de aquí, encontrado</string>
+    <string name="guide_done">Hecho</string>
+    <string name="guide_all_chests">Todos</string>
+    <string name="guide_all_pages">Todas</string>
+    <string name="guide_outdoors">Al aire libre</string>
+    <string name="guide_at_sea">En el mar</string>
+    <string name="guide_just_now">Recién conseguido</string>
+    <string name="guide_level_had">Todo el grupo está al nivel %s</string>
+    <string name="guide_level_now">Nivel %s ahora</string>
+    <string name="guide_of_all">%1$s de %2$s</string>
+    <string name="guide_up_to_now">%s por ahora</string>
+    <string name="guide_row_level">Nivel del grupo</string>
+    <string name="guide_row_chests">Cofres abiertos</string>
+    <string name="guide_row_foes">Monstruos</string>
+    <string name="guide_row_book">Bestiario</string>
+    <string name="guide_row_gil">Dinero ganado</string>
+    <string name="guide_row_job">Mejor oficio</string>
+    <string name="guide_row_jobs">Oficios</string>
+    <string name="guide_row_hidden">Objetos ocultos</string>
+    <string name="guide_row_places">Lugares vistos</string>
+    <string name="guide_row_words">Palabras clave</string>
+    <string name="guide_row_summons">Invocaciones</string>
+    <string name="guide_row_learned">Técnicas</string>
+    <string name="guide_row_rare">Tesoro raro</string>
+    <string name="guide_row_tools">Herramientas</string>
+    <string name="guide_row_fighter">Técnicas de uno</string>
+    <string name="guide_row_fighter_2">Técnicas de otro</string>
+    <string name="guide_row_styles">Estilos de lucha</string>
+    <string name="guide_row_arena">Combates</string>
+    <string name="guide_row_story">Historia</string>
+    <string name="guide_row_others">Otros</string>
+    <string name="guide_want">¿Una pista?</string>
+    <string name="guide_want_help">Solo indica el camino. El lugar, solo si lo pides.</string>
+    <string name="guide_none_now">Sin pistas ahora</string>
+    <string name="guide_none_now_help">No hay ninguna para esta parte de la historia.</string>
+    <string name="guide_nudges_off">Pistas apagadas</string>
+    <string name="guide_nudges_off_help">Con \"Solo números\" la guía no da ninguna. Se cambia con la tecla de la rueda.</string>
+    <plurals name="guide_do_first">
+        <item quantity="one">%d cosa por hacer</item>
+        <item quantity="other">%d cosas por hacer</item>
+    </plurals>
+    <plurals name="guide_opened">
+        <item quantity="one">%d por abrir</item>
+        <item quantity="other">%d por abrir</item>
+    </plurals>
+    <plurals name="guide_chests_opened">
+        <item quantity="one">%d cofre por abrir</item>
+        <item quantity="other">%d cofres por abrir</item>
+    </plurals>
+    <plurals name="guide_things_opened">
+        <item quantity="one">%d cosa por recoger</item>
+        <item quantity="other">%d cosas por recoger</item>
+    </plurals>
+    <plurals name="guide_things_left">
+        <item quantity="one">Queda %d cosa</item>
+        <item quantity="other">Quedan %d cosas</item>
+    </plurals>
+    <plurals name="guide_earned_all">
+        <item quantity="one">%d conseguido</item>
+        <item quantity="other">%d conseguidos</item>
+    </plurals>
+    <plurals name="guide_no_longer_locked">
+        <item quantity="one">%d cofre ya se abre</item>
+        <item quantity="other">%d cofres ya se abren</item>
+    </plurals>
+    <plurals name="guide_things_unlocked">
+        <item quantity="one">%d cosa ya se puede recoger</item>
+        <item quantity="other">%d cosas ya se pueden recoger</item>
+    </plurals>
+    <plurals name="guide_chests_behind">
+        <item quantity="one">Queda %d cofre atrás</item>
+        <item quantity="other">Quedan %d cofres atrás</item>
+    </plurals>
+    <plurals name="guide_things_behind">
+        <item quantity="one">Queda %d cosa atrás</item>
+        <item quantity="other">Quedan %d cosas atrás</item>
+    </plurals>
+    <plurals name="guide_locked">
+        <item quantity="one">%d cofre aún no se abre</item>
+        <item quantity="other">%d cofres aún no se abren</item>
+    </plurals>
+    <plurals name="guide_places_done">
+        <item quantity="one">%d lugar completo</item>
+        <item quantity="other">%d lugares completos</item>
+    </plurals>
+    <plurals name="guide_more_below">
+        <item quantity="one">%d más abajo</item>
+        <item quantity="other">%d más abajo</item>
+    </plurals>
+    <plurals name="guide_foes_open">
+        <item quantity="one">%d enemigo sin vencer</item>
+        <item quantity="other">%d enemigos sin vencer</item>
+    </plurals>
+    <plurals name="guide_foes_tile">
+        <item quantity="one">%d sin vencer</item>
+        <item quantity="other">%d sin vencer</item>
+    </plurals>
+    <plurals name="guide_foes_ahead">
+        <item quantity="one">Queda %d más adelante</item>
+        <item quantity="other">Quedan %d más adelante</item>
+    </plurals>
+    <string name="guide_foes_so_far">Todos los que hay por ahora.</string>
+    <plurals name="guide_foes_enough">
+        <item quantity="one">Todos están en un lugar.</item>
+        <item quantity="other">Todos están en estos lugares.</item>
+    </plurals>
+    <plurals name="guide_foes_rare">
+        <item quantity="one">%d de ellos es raro</item>
+        <item quantity="other">%d de ellos son raros</item>
+    </plurals>
+    <plurals name="guide_all_here">
+        <item quantity="one">Está aquí mismo.</item>
+        <item quantity="other">Están aquí mismo.</item>
+    </plurals>
+    <plurals name="guide_places_below">
+        <item quantity="one">%d lugar más abajo</item>
+        <item quantity="other">%d lugares más abajo</item>
+    </plurals>
 </resources>

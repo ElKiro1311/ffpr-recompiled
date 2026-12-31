@@ -18,4 +18,7 @@ mkdir -p "$OUT"
 "$GCC" -O1 -g -Wall -Wextra -I"$ROOT/runtime/src" -I"$ROOT/runtime/include" \
     -o "$OUT/test_walk_steps.exe" "$ROOT/tools/test_walk_steps.c" -lm
 "$OUT/test_walk_steps.exe"
+"$GCC" -O1 -g -Wall -Wextra -I"$ROOT/runtime/src" -I"$ROOT/runtime/include" \
+    -o "$OUT/test_walk_later.exe" "$ROOT/tools/test_walk_later.c" -lm
+"$OUT/test_walk_later.exe"
 python "$ROOT/tools/walk_margin_test.py"

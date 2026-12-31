@@ -54,6 +54,13 @@ am start -n org.ffpr.android/.Launcher --es play "FINAL FANTASY IV"
 al lado, las que hubiera en el aparato. **Copiar partidas a una carpeta** es el camino de vuelta. Hazlo antes de desinstalar la app:
 Android borra con ella sus juegos y sus partidas.
 
+**Partidas anteriores.** Con **Guardar copias de las partidas** activado, la app copia las partidas de un juego al abrirlo, antes de que
+el juego empiece, y cuando pasas a otra app o el aparato se duerme, si algo ha cambiado. Si sales por el menú del propio juego, la copia
+se hace la próxima vez que lo abras. Quedan las 10 últimas copias y, antes de esas, una por cada uno de 10 días: suelen ocupar menos de
+medio megabyte cada una. **Volver a partidas anteriores** recupera una de ellas, y antes copia las de ahora. Las copias están en
+`saves kept`, en la carpeta de partidas y ajustes de cada juego. RecompLauncher no las ve, y al desinstalar la app también se borran.
+Con menos de 64 MB libres no se hace ninguna copia ni se puede volver atrás.
+
 **Partidas en la nube.** Con [RecompLauncher](https://recomplauncher.com) en el mismo aparato, sus partidas en la nube funcionan sin
 configurar nada: la app lleva la «puerta de partidas» de RecompLauncher, que deja solo a RecompLauncher (comprueba su nombre y su
 firma) copiar las partidas de los seis juegos, y nada más, mientras no hay ningún juego abierto.
@@ -72,11 +79,24 @@ tiendas, tu grupo, los objetos con lo que hacen, los enemigos con su vida durant
 con un toque. **Ocultar** la cierra hasta que vuelvas al juego. Viene apagado. Una tele o un monitor siguen copiando el
 juego.
 
-**Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla. Por ahora
-conoce Final Fantasy I; con los demás juegos no cambia nada. Cuenta los cofres que quedan donde estás y los enseña en el mapa si se lo
+**Guía.** Con el modo de dos pantallas activado, el interruptor **Guía** que sale debajo añade una guía a la otra pantalla. Conoce
+los juegos de abajo; con los demás no cambia nada. Cuenta los cofres que quedan donde estás y los enseña en el mapa si se lo
 pides. Si te atascas da primero una pista, y la respuesta solo si vuelves a preguntar. También recuerda lo que encontraste en los
-lugares que dejaste atrás. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no se lo pides, y en
+lugares que dejaste atrás, y en cuáles hay enemigos que nunca has vencido. Desde Final Fantasy II avisa antes de que algo se pierda para siempre: dónde, hasta cuándo
+y qué se pierde con ello. Dice cuánto falta para cada logro. Sigue el juego por su cuenta, no nombra nada que no hayas visto si no se lo pides, y en
 sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
+
+- I: 249 cofres y 37 pistas.
+
+- II: 234 cofres, 21 avisos y 63 pistas.
+
+- III: 367 cofres, 77 cosas ocultas, 19 avisos y 83 pistas.
+
+- IV: 342 cofres, 54 cosas ocultas, 15 avisos y 81 pistas.
+
+- V: 216 cofres, 45 cosas ocultas, 47 avisos y 122 pistas.
+
+- VI: 214 cofres, 50 cosas ocultas, 61 avisos y 172 pistas.
 
 **Ajustes.** Si el aparato se calienta, **Menos resolución** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
 uno que importes: un `.zip` de Adrenotools o un `.so`.

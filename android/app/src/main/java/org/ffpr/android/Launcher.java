@@ -18,6 +18,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.text.format.DateUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -37,10 +38,12 @@ import android.widget.Toast;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,7 +52,7 @@ import java.util.List;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed", PREF_COPIES = "save_copies";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */
@@ -62,6 +65,7 @@ public class Launcher extends Activity {
     private TextView status;
     private ProgressBar bar;
     private Button importBtn;
+    private Button backBtn;
     private Spinner vkSpinner;
     private List<VulkanDriverManager.Option> vkOptions;
     private LinearLayout walkBox;
@@ -155,10 +159,13 @@ public class Launcher extends Activity {
         importBtn = button(R.string.btn_add_game, v -> pickFolder(PICK_FOLDER));
         row(col, importBtn);
         row(col, button(R.string.btn_saves_in, v -> pickFolder(SAVES_IN)), button(R.string.btn_saves_out, v -> pickFolder(SAVES_OUT)));
+        backBtn = button(R.string.btn_saves_back, v -> chooseCopy());
+        row(col, backBtn);
         row(col, button(R.string.btn_achievements, v -> Achievements.choose(this)));
 
         option(col, getString(R.string.opt_low_res, GameActivity.RENDER_MAX), PREF_LOW_RES);
         option(col, getString(R.string.opt_touch_pad), PREF_TOUCH_PAD);
+        option(col, getString(R.string.opt_copies), PREF_COPIES);
         option(col, getString(R.string.opt_notice_top), PREF_NOTICE_TOP);
 
         walkBox = new LinearLayout(this);
@@ -272,9 +279,9 @@ public class Launcher extends Activity {
 
     private void refresh() {
         List<Games.Game> gs = Games.list(this);
-        boolean hasFfi = false;
-        for (Games.Game g : gs) if (Games.KNOWN[0].equalsIgnoreCase(g.name)) hasFfi = true;
-        walkBox.setVisibility(hasFfi ? View.VISIBLE : View.GONE);
+        boolean anyKnown = false;
+        for (Games.Game g : gs) if (Games.order(g.name) < Games.KNOWN.length) anyKnown = true;
+        walkBox.setVisibility(anyKnown ? View.VISIBLE : View.GONE);
         StringBuilder now = new StringBuilder();
         for (Games.Game g : gs) now.append(g.dir).append('|').append(g.complete).append('|').append(g.have).append('/').append(g.total)
                 .append('|').append(g.old).append('|').append(g.found).append('|').append(g.needed).append('\n');
@@ -451,6 +458,49 @@ public class Launcher extends Activity {
         LinearLayout.LayoutParams end = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         end.gravity = Gravity.END;
         r.getChildAt(1).setLayoutParams(end);
+    }
+
+    private AlertDialog.Builder dialog(CharSequence title) {
+        return new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setNegativeButton(R.string.btn_close, null);
+    }
+
+    private void chooseCopy() {
+        List<String> games = new ArrayList<>();
+        for (String g : Games.KNOWN) if (!SaveTransfer.copies(this, g).list().isEmpty()) games.add(g);
+        if (games.isEmpty()) dialog(getString(R.string.btn_saves_back)).setMessage(R.string.copies_none).show();
+        else if (games.size() == 1) chooseCopy(games.get(0));
+        else dialog(getString(R.string.btn_saves_back)).setItems(games.toArray(new String[0]), (d, i) -> chooseCopy(games.get(i))).show();
+    }
+
+    private void chooseCopy(String game) {
+        if (game.equals(GameActivity.running)) { dialog(game).setMessage(R.string.copies_open).show(); return; }
+        List<File> copies = SaveTransfer.copies(this, game).list();
+        String[] dates = new String[copies.size()];
+        for (int i = 0; i < dates.length; i++) dates[i] = DateUtils.formatDateTime(this, SaveCopies.dateOf(copies.get(i)).getTime(),
+                DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_ALL);
+        dialog(game).setItems(dates, (d, i) -> dialog(dates[i]).setMessage(getString(R.string.copies_ask, game))
+                .setPositiveButton(R.string.btn_go_back, (d2, w) -> goBack(game, copies.get(i), dates[i]))
+                .show().getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus()).show();
+    }
+
+    private void goBack(String game, File copy, String date) {
+        backBtn.setEnabled(false);
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            SaveCopies copies = SaveTransfer.copies(app, game);
+            String msg;
+            try {
+                synchronized (SaveCopies.LOCK) {
+                    if (game.equals(GameActivity.running)) msg = app.getString(R.string.copies_open);
+                    else {
+                        copies.goBack(copy);
+                        msg = app.getString(R.string.copies_back, game, date);
+                    }
+                }
+            } catch (Throwable t) { msg = copies.unfinished() ? app.getString(R.string.copies_stuck, game, t.getMessage()) : app.getString(R.string.copies_failed, t.getMessage()); }
+            String m = msg;
+            ui.post(() -> { backBtn.setEnabled(true); status.setText(m); });
+        }, "ffpr-io").start();
     }
 
     private void refreshWalk() {
