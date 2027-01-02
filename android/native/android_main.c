@@ -291,7 +291,7 @@ JNIEXPORT void JNICALL Java_org_ffpr_android_GameActivity_nativeTap(JNIEnv *env,
     if (pthread_create(&th, NULL, tap_thread, (void *)v) == 0) pthread_detach(th);
 }
 
-/* ---- the panel of the second screen (Deck.java; runtime/src/deck.c, guide.c) ---- */
+/* ---- the panel of the second screen (Deck.java; runtime/src/deck.c, guide.c, sound.c) ---- */
 #include <android/bitmap.h>
 void w64_deck_want(int want);
 void w64_deck_do(const char *what);
@@ -300,6 +300,7 @@ int w64_deck_picture(int id, int w, int h, uint16_t *to, size_t stride);
 void w64_guide_want(int want);
 void w64_guide_areas(const char *areas);
 size_t w64_guide_json(unsigned *seq, char *to, size_t cap);
+void w64_sound_ask(void);
 JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeWant(JNIEnv *env, jclass cls, jint want) { (void)env; (void)cls; w64_deck_want(want); w64_guide_want(want & 4); }
 JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeAreas(JNIEnv *env, jclass cls, jstring areas)
 {
@@ -311,7 +312,7 @@ JNIEXPORT void JNICALL Java_org_ffpr_android_Deck_nativeDo(JNIEnv *env, jclass c
 {
     (void)cls;
     const char *s = (*env)->GetStringUTFChars(env, order, NULL);
-    if (s) { w64_deck_do(s); (*env)->ReleaseStringUTFChars(env, order, s); }
+    if (s) { if (!strcmp(s, "sound")) w64_sound_ask(); else w64_deck_do(s); (*env)->ReleaseStringUTFChars(env, order, s); }
 }
 JNIEXPORT jbyteArray JNICALL Java_org_ffpr_android_Deck_nativeRead(JNIEnv *env, jclass cls, jint which, jboolean again)
 {

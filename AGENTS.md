@@ -26,8 +26,10 @@ Each one loads five modules: the `.exe` (0x140000000), `UnityPlayer.dll` (0x1800
 | `runtime/src/wasapi.c`, `xinput.c`, `ime.c`, `steam.c` | Sound, gamepads, text box, Steam that says it is not there |
 | `runtime/src/achievements.c`, `Achievements.java` | The progress and the achievements that a Steam client would remember. The goals are read from the game |
 | `runtime/src/guide.c`, `Guide*.java`, `assets/guide/` | The guide of the second screen (see "The guide"): what the game says of the progress, what to say of it, how it looks, our own data |
+| `runtime/src/dates.c` | The dates of saves brought from a PC (see "The region and the dates of the saves") |
 | `runtime/src/failure.c`, `gfx/dxvk/hp_why.h`, `Failure.java` | Why a game did not get to its first image, and the notice of the list |
 | `runtime/src/modules_lazy.c`, `w64_jit.c` | Loads the modules, asks for the translation of what is called |
+| `runtime/src/sound.c` | The sound of a touch on the guide, off by default: the running game plays its own one. The app has none |
 | `runtime/src/tour.c` | Only in the test build: goes to any map, battle or scene |
 | `gfx/hp_d3d11.cpp`, `gfx/dxvk/` | Direct3D entry points, and the changes to DXVK |
 | `gfx/bc.cpp`, `bc.h`, `bc7tables.h` | BC texture decompression for graphics chips without it (PowerVR); `hp_d3d11.cpp` uses it |
@@ -54,6 +56,21 @@ x86-64 keeps loads and stores in order between threads, and ARM64 does not. The 
 - An access that crosses 16 bytes raises SIGBUS with these instructions; `w64_jit_misaligned` does it by hand.
 
 `W64_JIT_ORDER=0` turns the order off (to see whether a fault comes from it), and `2` uses LDAR/STLR.
+
+## The region and the dates of the saves
+
+The game must see `en-US`, every way it asks: `GetThreadLocale`, `GetUserDefaultLCID`, `GetLocaleInfoW`, `GetUserDefaultLocaleName`
+(only `UnityPlayer.dll` hears the language of the device). Do not give it the region of the device: a save keeps its date as
+`DateTime.Now.ToString()`, and `SaveSlotManager.GetLatestSaveSlotData` ("Game Over", the cursor of the list) finds the newest one
+by writing the newest date back to text and looking for the save with exactly that text. In a region that writes dates another
+way, no save made so far is found (with `es-US`, `PM` comes back as `p. m.`).
+
+Saves brought from a PC can say "a. m." and "p. m.". `dates.c` adds those two words to the table that DateTime reads with, so they
+are read and nothing that is written changes. It does not on devices set to a Spanish that writes the day first with those words:
+their PC saves would mostly be read with day and month swapped. A PC save newer than every save of the app is now read, but not
+found by its text: the game takes the autosave for the newest (it did the same when every save was from the PC).
+
+`python -X utf8 tools/test_region.py ["<game folder>"]` checks all of this, with a game on its own .NET.
 
 ## The guide
 
@@ -94,6 +111,7 @@ cd jit && cargo test --release                                     # x86-64 Linu
 JIT_PE=<GameAssembly.dll> JIT_BASE=182000000 JIT_ISA=arm cargo test --release offline::all -- --nocapture     # a whole module
 JIT_VA=<address> … offline::clif                                   # one function, before and after the optimizer
 tools/build_host_lazy.sh                                           # the Linux program: build/host-lazy/ffprhost
+python -X utf8 tools/test_region.py                                # the region of the game and the dates of the saves
 python -X utf8 tools/test_bc.py                                    # bc.cpp against Pillow and the games' textures; BC safety net on WARP (Windows, msys2)
 ```
 
@@ -114,5 +132,6 @@ The program and the app read settings from the environment. On Android they come
 Orders: `click:x:y`, `key:vk`, `pad:buttons[:frames]`, `hold:buttons:ms`, `stick:x:y[:ms]`, `text:abc`, `wait:ms`, separated by `;`. The
 test build also takes `map:<map>:<point>`, `fight:<party>`, `event:<scene>`, `win:`, `state:<n>` and `peek:<address>`.
 
-Not faults, although the log shows them, because the PC does the same: `FileNotFoundException (pal_anim)`, `FormatException` when the list
-of saves opens, `callback is not registered` on quitting.
+Not faults, although the log shows them, because the PC does the same: `FileNotFoundException (pal_anim)`, `callback is not
+registered` on quitting. A `FormatException` when the list of saves opens is a date the game cannot read (see "The region and the
+dates of the saves"): that save shows the current time.

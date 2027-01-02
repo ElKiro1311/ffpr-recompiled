@@ -333,17 +333,58 @@ replace("src/d3d11/d3d11_main.cpp", "    if (flId == FeatureLevels) {\n",
         "      hpFailure(dxvkAdapter->hpDescribe()\n"
         "        + (missing.empty() ? hpFact(\"error\", str::format(\"no feature level from \", lowest)) : missing));\n")
 
-# ---- PowerVR: no textureCompressionBC, no fillModeNonSolid -------------------------------
-# PowerVR GPUs (Pixel 10, moto g66j) lack both core features and DXVK refused to create
-# the device, so none of the six games opened. Neither is required here:
+# ---- PowerVR: no textureCompressionBC, no fillModeNonSolid, no geometryShader ------------
+# PowerVR GPUs (Pixel 10, moto g66j, Infinix Smart 7 / GE8300) lack core features and DXVK
+# refused to create the device, so none of the six games opened. None is required here:
 #  - fillModeNonSolid: without it a wireframe rasterizer state draws filled (rasterizer
 #    patch below); nothing else uses non-solid fill.
 #  - textureCompressionBC: CheckFormatSupport then answers "unsupported" for every BC
 #    format (gate below), so Unity decompresses BC textures on the CPU itself. The
 #    hp_d3d11 safety net (bc.cpp) decompresses any BC texture that is still created.
-# On a GPU that has both features nothing changes. HP_DXVK_LACKS fakes the lack through
+#  - geometryShader: enabled only when supported; without it, meta blit/copy/resolve skip
+#    the fallback geometry shader, and CreateGeometryShader* logs and returns E_NOTIMPL
+#    instead of creating a VK_SHADER_STAGE_GEOMETRY_BIT shader or crashing.
+# On a GPU that has these features nothing changes. HP_DXVK_LACKS fakes the lack through
 # hpLack() above, which zeroes m_deviceFeatures before GetDeviceFeatures reads it.
 DEV = "src/d3d11/d3d11_device.cpp"
+replace(DEV, "enabled.core.features.geometryShader                          = VK_TRUE;",
+        "enabled.core.features.geometryShader                          = supported.core.features.geometryShader;")
+replace(DEV, "    return enabled;\n  }",
+        "    static bool hpGsLogged = false;\n"
+        "    if (!hpGsLogged && !supported.core.features.geometryShader) {\n"
+        "      hpGsLogged = true;\n"
+        "      Logger::warn(\"hp: GPU lacks geometryShader; starting without it\");\n"
+        "    }\n"
+        "    return enabled;\n  }")
+replace(DEV, "    InitReturnPtr(ppGeometryShader);\n    D3D11CommonShader module;\n    \n    DxbcModuleInfo moduleInfo;",
+        "    InitReturnPtr(ppGeometryShader);\n"
+        "    if (!m_dxvkDevice->features().core.features.geometryShader) {\n"
+        "      Logger::warn(\"hp: CreateGeometryShader called without geometryShader feature; returning E_NOTIMPL\");\n"
+        "      return E_NOTIMPL;\n"
+        "    }\n"
+        "    D3D11CommonShader module;\n    \n    DxbcModuleInfo moduleInfo;")
+replace(DEV, "    InitReturnPtr(ppGeometryShader);\n    D3D11CommonShader module;\n\n    if (!m_dxvkDevice->features().extTransformFeedback.transformFeedback)",
+        "    InitReturnPtr(ppGeometryShader);\n"
+        "    if (!m_dxvkDevice->features().core.features.geometryShader) {\n"
+        "      Logger::warn(\"hp: CreateGeometryShaderWithStreamOutput called without geometryShader feature; returning E_NOTIMPL\");\n"
+        "      return E_NOTIMPL;\n"
+        "    }\n"
+        "    D3D11CommonShader module;\n\n    if (!m_dxvkDevice->features().extTransformFeedback.transformFeedback)")
+for _meta, _hdr in (("src/dxvk/dxvk_meta_blit.cpp", "src/dxvk/dxvk_meta_blit.h"),
+                    ("src/dxvk/dxvk_meta_copy.cpp", "src/dxvk/dxvk_meta_copy.h"),
+                    ("src/dxvk/dxvk_meta_resolve.cpp", "src/dxvk/dxvk_meta_resolve.h")):
+    replace(_hdr,
+            "    VkShaderModule m_shaderGeom",
+            "    bool           m_hasGeometryShader = false;\n"
+            "    VkShaderModule m_shaderGeom")
+    replace(_meta,
+            "      m_shaderGeom = createShaderModule(dxvk_fullscreen_geom);",
+            "      m_hasGeometryShader = device->features().core.features.geometryShader;\n"
+            "      if (m_hasGeometryShader)\n"
+            "        m_shaderGeom = createShaderModule(dxvk_fullscreen_geom);")
+    replace(_meta,
+            "    if (m_shaderGeom) {",
+            "    if (m_shaderGeom && m_hasGeometryShader) {")
 replace(DEV, "enabled.core.features.fillModeNonSolid                      = VK_TRUE;",
         "enabled.core.features.fillModeNonSolid                      = supported.core.features.fillModeNonSolid;")
 replace(DEV, "enabled.core.features.textureCompressionBC                  = VK_TRUE;",

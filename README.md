@@ -103,7 +103,9 @@ how much it shows. It uses no network. It is off until you turn it on.
 - VI: 214 chests, 50 hidden things, 61 warnings and 172 nudges.
 
 **Settings.** If the device gets hot, **Lower resolution** helps a little. If its own Vulkan driver gives trouble, the app can
-use one that you import: an Adrenotools `.zip` or an `.so`.
+use one that you import: an Adrenotools `.zip` or an `.so`. **Wide Japanese font** uses the game's Japanese lettering (about 60–70%
+wider) for English, French, Italian, German, Spanish and Portuguese. **Touches on the guide**, under the **Guide** switch, lets what
+you touch there answer with a vibration, or with that and the sound of the game's own menus. Both are off until you choose one.
 
 The games follow the language of the device, among the twelve that they have. The app is in English and Spanish.
 
@@ -111,8 +113,11 @@ The games follow the language of the device, among the twelve that they have. Th
 
 - One device tested. Reports from others are welcome, above all from those without an Adreno graphics chip.
 - No Steam Cloud, and what is earned here does not reach Steam. RecompLauncher's cloud saves do work.
-- The list of saves can show today's date on a save made by a PC with other regional settings. The games read that date in the
-  format of the current region. The save itself is fine.
+- The list of saves reads dates written on a PC with the day first and turns them into the text the game writes in English
+  (United States), which is still the region. When the day and the month are doubtful (both 12 or less), it decides with the
+  save file's date, or with the other saves of its folder, and if it cannot tell it shows the file's date. A device set to the
+  Spanish of Mexico, Argentina and other countries that write the day first does not add "a. m." and "p. m.", but still
+  normalizes loaded save dates to AM/PM. The save itself is fine.
 
 ## Building
 

@@ -99,7 +99,9 @@ sus ajustes eliges cuánto enseña. No usa la red. Viene apagada.
 - VI: 214 cofres, 50 cosas ocultas, 61 avisos y 172 pistas.
 
 **Ajustes.** Si el aparato se calienta, **Menos resolución** ayuda un poco. Si su controlador de Vulkan da problemas, la app puede usar
-uno que importes: un `.zip` de Adrenotools o un `.so`.
+uno que importes: un `.zip` de Adrenotools o un `.so`. **Letra ancha japonesa** usa la letra japonesa del juego (un 60–70 % más ancha)
+en inglés, francés, italiano, alemán, español y portugués. **Toques en la guía**, debajo del interruptor **Guía**, hace que lo que tocas
+allí responda con una vibración, o con ella y el sonido de los menús del propio juego. Ambos están apagados hasta que elijas algo.
 
 Los juegos siguen el idioma del aparato, entre los doce que tienen. La app está en inglés y en español.
 
@@ -107,8 +109,11 @@ Los juegos siguen el idioma del aparato, entre los doce que tienen. La app está
 
 - Probado en un solo aparato. Se agradecen avisos de otros, sobre todo de los que no llevan gráficos Adreno.
 - Sin Steam Cloud, y los logros que consigues aquí no llegan a Steam. Las partidas en la nube de RecompLauncher sí funcionan.
-- La lista de partidas puede mostrar la fecha de hoy en una partida guardada en un PC con otra configuración regional. Los juegos leen
-  esa fecha en el formato de la región actual. La partida está bien.
+- La lista de partidas lee las fechas guardadas en un PC con el día primero y las pasa al texto que el juego escribe en
+  inglés de Estados Unidos (la región sigue siendo esa). Si el día y el mes son dudosos (los dos de 12 o menos), decide con
+  la fecha del archivo de la partida, o con las otras partidas de su carpeta, y si no se puede saber enseña la fecha del archivo.
+  Un aparato puesto en español de México, Argentina y otros países que escriben el día primero no añade «a. m.» ni «p. m.»,
+  pero normaliza igualmente las fechas cargadas a AM/PM. La partida está bien.
 
 ## Más
 

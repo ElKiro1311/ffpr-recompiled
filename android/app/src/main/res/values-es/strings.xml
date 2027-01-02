@@ -33,6 +33,8 @@
     <string name="walk_smooth_75">Suave, más lento (75 %)</string>
     <string name="walk_smooth_150">Suave, más rápido (150 %)</string>
     <string name="walk_help">Los juegos andan a una velocidad que no encaja en 60 imágenes por segundo, y por eso el fondo avanza a tironcitos. Vale para los seis juegos. Se nota la próxima vez que abras un juego.</string>
+    <string name="opt_wide_font">Letra ancha japonesa</string>
+    <string name="opt_wide_font_help">Usa la letra japonesa del juego (un 60–70 % más ancha) en inglés, francés, italiano, alemán, español y portugués. Apagada de fábrica. Se nota la próxima vez que abras un juego.</string>
     <string name="opt_deck">Modo de dos pantallas</string>
     <string name="opt_deck_help">El juego en la pantalla de arriba; el mapa, tu grupo, los objetos y las ayudas en la otra. Vale para los seis juegos. Elígelo antes de abrir uno.</string>
     <string name="opt_guide">Guía</string>
@@ -50,6 +52,11 @@
     <string name="deck_foes">Ver la vida de los enemigos</string>
     <string name="deck_on">Sí</string>
     <string name="deck_off">No</string>
+    <string name="touch_title">Toques en la guía</string>
+    <string name="touch_silent">Sin sonido ni vibración</string>
+    <string name="touch_vibration">Vibración</string>
+    <string name="touch_sound">Sonido y vibración</string>
+    <string name="touch_help">Lo que tocas en la guía responde. El sonido es el de los menús del propio juego, mientras andas, en su menú y en combate. La vibración sigue el ajuste de Android para el tacto.</string>
     <string name="help">Cada juego necesita la carpeta de tu propia instalación de PC (la que tiene el .exe y la carpeta _Data). Elígela arriba o cópiala por USB en\n%1$s\n\nPartidas y ajustes: %2$s</string>
     <string name="status_no_games">Todavía no hay juegos. Añade uno para empezar.</string>
     <string name="partial_title">Copia sin terminar</string>

@@ -11,6 +11,7 @@
 #endif
 #include "w64.h"
 #include "walk.h"
+#include "widefont.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -63,7 +64,7 @@ w64_module_t *w64_module_by_base(uint64_t base)
 }
 
 /* ---------------------------------------------------------------- mapping */
-static int map_module(w64_module_t *m, const char *gamedir, int walk_opt)
+static int map_module(w64_module_t *m, const char *gamedir, int walk_opt, int wide_opt)
 {
     char path[1400];
     snprintf(path, sizeof path, "%s/%s", gamedir, m->spec->file);
@@ -123,6 +124,10 @@ static int map_module(w64_module_t *m, const char *gamedir, int walk_opt)
     /* The player's tweak (walk.c), after relocating so the bytes it expects are the relocated ones, and before
      * anything of the module is translated or run. */
     if (walk_opt) w64_walk_apply((uint8_t *)(uintptr_t)base, (size_t)soi, u32(base + pe + 8), soi, walk_opt);
+    /* The wide font (widefont.c), the same place: its jump-table entries are read by
+     * CreateFontParameter only when the game runs, and only once they were changed
+     * does w64_host_path serve font_ja.bundle for the Latin bundles. */
+    if (wide_opt) w64_wide_font_apply((uint8_t *)(uintptr_t)base, (size_t)soi, u32(base + pe + 8), soi, wide_opt);
     m->base = base;
     m->size = soi;
     m->entry = entry ? base + entry : 0;
@@ -191,14 +196,16 @@ int w64_modules_init(const char *gamedir)
     if (w64_discover_modules(gamedir)) return -1;
 #endif
     int walk_opt = w64_walk_option();
+    int wide_opt = w64_wide_font_option();
     for (int i = 0; i < w64_nmodspecs && i < W64_MAX_MODULES; i++) {
         w64_module_t *m = &g_mods[g_nmods];
         memset(m, 0, sizeof *m);
         m->spec = &w64_modspecs[i];
-        if (map_module(m, gamedir, walk_opt) == 0) g_nmods++;
+        if (map_module(m, gamedir, walk_opt, wide_opt) == 0) g_nmods++;
         else if (i == 0) return -1;              /* the executable itself is required */
     }
     if (walk_opt) w64_walk_done();                /* one log line for the whole startup (walk.h) */
+    if (wide_opt) w64_wide_font_done();           /* one log line for the whole startup (widefont.h) */
     /* TLS indices in load-table order */
     int next_tls = 0;
     for (int i = 0; i < g_nmods; i++) {

@@ -390,6 +390,8 @@ static void PeekMessageW_(CPU *c)
     void w64_deck_poll(CPU *c); w64_deck_poll(c);
     void w64_guide_poll(CPU *c); w64_guide_poll(c);
     void w64_achievements_poll(CPU *c); w64_achievements_poll(c);
+    void w64_dates_poll(CPU *c); w64_dates_poll(c);
+    void w64_sound_poll(CPU *c); w64_sound_poll(c);
     if (!q_take(&m, hwnd, lo, hi, remove)) RET(0);
     put_msg(to, &m);
     RET(1);

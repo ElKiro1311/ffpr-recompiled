@@ -52,7 +52,7 @@ import java.util.List;
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1, PICK_VK_DRIVER = 2, EXPORT_LOG = 3, SAVES_IN = 4, SAVES_OUT = 5;
-    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed", PREF_COPIES = "save_copies";
+    static final String PREFS = "ffpr", PREF_LOW_RES = "low_res", PREF_TOUCH_PAD = "touch_pad", PREF_NOTICE_TOP = "notice_top", PREF_DECK = "second_screen", PREF_GUIDE = "guide", PREF_LAST = "last", PREF_TREE = "tree", PREF_WALK = "walk_speed", PREF_COPIES = "save_copies", PREF_WIDE_FONT = "wide_font";
     /** A game by its name or its folder, to open it without showing this list. */
     static final String EXTRA_PLAY = "play";
     /** A game whose copy is unfinished, to say so when a shortcut brings the list up. */
@@ -122,11 +122,32 @@ public class Launcher extends Activity {
         guide.setOrientation(LinearLayout.VERTICAL);
         guide.setVisibility(deck.isChecked() ? View.VISIBLE : View.GONE);
         mode(guide, R.string.opt_guide, R.string.opt_guide_help, PREF_GUIDE);
+        touches(guide);
         col.addView(guide);
         deck.setOnCheckedChangeListener((v, on) -> {
             prefs().edit().putBoolean(PREF_DECK, on).apply();
             guide.setVisibility(on ? View.VISIBLE : View.GONE);
         });
+    }
+
+    /** What a touch on the guide answers with. */
+    private void touches(LinearLayout col) {
+        col.addView(text(getString(R.string.touch_title), 14, ACCENT, 10));
+        String[] names = { getString(R.string.touch_silent), getString(R.string.touch_vibration), getString(R.string.touch_sound) };
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        Spinner s = new Spinner(this);
+        s.setAdapter(ad);
+        s.setSelection(prefs().getInt(DeckView.PREF_TOUCH, DeckView.SILENT), false);
+        s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View view, int pos, long id) {
+                if (view instanceof TextView) ((TextView) view).setTextColor(FG);
+                prefs().edit().putInt(DeckView.PREF_TOUCH, pos).apply();
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) { }
+        });
+        col.addView(s);
+        col.addView(text(getString(R.string.touch_help), 13, DIM, 0));
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -183,6 +204,9 @@ public class Launcher extends Activity {
         walkBox.addView(walkSpinner);
         walkBox.addView(text(getString(R.string.walk_help), 13, DIM, 0));
         col.addView(walkBox);
+
+        option(col, getString(R.string.opt_wide_font), PREF_WIDE_FONT);
+        col.addView(text(getString(R.string.opt_wide_font_help), 13, DIM, 0));
 
         col.addView(text(getString(R.string.vk_section_title), 14, ACCENT, 10));
         vkSpinner = new Spinner(this);

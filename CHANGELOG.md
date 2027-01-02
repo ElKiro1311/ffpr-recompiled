@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.9.0-alpha (2027-01-02)
+
+- **Sound and vibration when you touch the guide**: a new setting under **Guide** (**Touches on the guide**) makes each touch on
+  the second screen vibrate, or vibrate and play the game's own menu sound. It is off until you change it. The vibration follows
+  Android's setting for vibration on touch. This is the work of [@catmona](https://github.com/catmona)
+  ([pull request #22](https://github.com/ElKiro1311/ffpr-recompiled/pull/22)). Thank you!
+- **Saves made on a PC show their date**: the list of saves showed the current time on a save whose date says "a. m." or "p. m.",
+  as a PC set to the Spanish of the United States, among others, writes it. Those two words are read now, and a date written
+  with the day first ("31/01/2025 12:05:09 p. m.") is put in the text the game writes in English (United States), so it reads
+  and shows its date; the region of the game is still English (United States), what the game writes does not change and the
+  save files are not touched. With a doubtful date (day and month both 12 or less) the date of its own file decides which way
+  it goes, then the other saves of the same folder, and if it cannot be known it shows the file's date. On a device set to a
+  Spanish that writes the day first (Mexico, Argentina and others) the words "a. m." and "p. m." are not taught, but loaded
+  save dates are still normalized to AM/PM.
+- **Wide Japanese font** ([issue #24](https://github.com/ElKiro1311/ffpr-recompiled/issues/24)): a new setting, off by default,
+  uses the game's Japanese lettering (about 60–70% wider) for English, French, Italian, German, Spanish and Portuguese. It takes
+  effect the next time you open a game.
+- **PowerVR phones without geometry shaders** (e.g. GE8300): geometry shaders are now enabled only when the graphics chip supports
+  them; without them, internal copy/blit/resolve paths skip the fallback geometry shader and geometry shader creation logs a
+  warning and returns `E_NOTIMPL` instead of refusing to create the graphics device, so these phones may be able to start.
+  **Not tried on any PowerVR phone yet.**
+
+**Tried on an AYN Thor**: in a test build on January 1, all dates showed correctly in **Load Game** for *Final Fantasy IV* and
+*Final Fantasy V*. **Wide Japanese font** was tried in *Final Fantasy I* and *VI*.
+**Not tried**: **Load Game** dates in *Final Fantasy II* and *III*, **Wide Japanese font** in *II* to *V*, and the geometry
+shader change on any PowerVR phone. What was noted as not tried in 0.8.0 still applies. Please
+[tell us how it goes](https://github.com/ElKiro1311/ffpr-recompiled/issues).
+
 ## 0.8.0-alpha (2026-12-31)
 
 - **The guide on the second screen now covers all six games, with a new look**: in addition to *Final Fantasy I*, the guide now

@@ -300,6 +300,8 @@ public class GameActivity extends SDLActivity {
         if (Games.order(running) < Games.KNOWN.length) {
             String walk = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getString(Launcher.PREF_WALK, "");
             if (walk.equals("60") || walk.equals("80") || walk.equals("120")) nativeSetenv("W64_WALK", walk);
+            if (getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_WIDE_FONT, false))
+                nativeSetenv("W64_WIDE_FONT", "1");
         }
         nativeSetenv("W64_FONT_DIR", new File(getFilesDir(), "fonts").getAbsolutePath());
         // The whole display, not the view's size at this point: the system bars are still visible now.

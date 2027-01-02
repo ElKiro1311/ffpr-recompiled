@@ -9,6 +9,7 @@
  */
 #define _GNU_SOURCE
 #include "w64.h"
+#include "widefont.h"
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
@@ -110,6 +111,9 @@ void w64_host_path(const char *win, char *out, size_t cap)
         *w++ = *r++;
     }
     *w = 0;
+    /* Wide font option (widefont.c): serve font_ja.bundle for a Latin font bundle.
+     * Only once the module was patched, so an unknown game version is untouched. */
+    w64_wide_font_apply_path(tmp, sizeof tmp);
     ci_resolve(tmp);
     snprintf(out, cap, "%s", tmp);
 }

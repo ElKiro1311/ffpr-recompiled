@@ -452,7 +452,7 @@ static void GetVersionExW_(CPU *c)
     RET(1);
 }
 /* The player's language (W64_LANG, "es-US"), for the engine only: Unity's Application.systemLanguage.
- * Everyone else (number and date formats) sees en-US. */
+ * Everyone else (number and date formats) sees en-US, and has to: see dates.c. */
 static void GetUserDefaultLocaleName_(CPU *c)
 {
     char n[32] = "en-US";
